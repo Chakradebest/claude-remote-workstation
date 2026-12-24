@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-programs-found"
+description = "Enables the programs_found command without any pre-configured scope."
+commands.allow = ["programs_found"]
+
+[[permission]]
+identifier = "deny-programs-found"
+description = "Denies the programs_found command without any pre-configured scope."
+commands.deny = ["programs_found"]

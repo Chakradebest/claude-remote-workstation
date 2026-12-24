@@ -1,0 +1,31 @@
+[package]
+name = "claude-remote-workstation"
+version = "0.1.0"
+description = "Organize your devices, projects and remote tools."
+edition = "2024"
+
+[lib]
+name = "workstation_lib"
+
+[build-dependencies]
+tauri-build = { version = "2.8", features = [] }
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2.13", features = [] }
+tauri-plugin-dialog = "2.9"
+tauri-plugin-single-instance = "2.5"
+time = { version = "0.3", features = ["formatting"] }
+which = "8"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+codegen-units = 4
+lto = "thin"
+strip = true
