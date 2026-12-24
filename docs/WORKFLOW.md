@@ -1,14 +1,15 @@
 # Working on this project
 
-GitHub holds the project. The copy on a computer is for the work at hand.
+GitHub holds the project. The computer keeps only the installed app, and a copy of the project while something is being changed.
 
 ## Each change
 
-1. `git pull`
-2. `npm ci`, only if `package-lock.json` changed
-3. Make the change, and try it with `npm run app`
-4. Test it: see Development in the [README](../README.md)
-5. Commit and `git push`
+1. `git clone https://github.com/Chakradebest/claude-remote-workstation.git`, then `npm ci`
+2. Make the change, and try it with `npm run app`
+3. Test it: see Development in the [README](../README.md)
+4. Commit and `git push`
+5. For a new version, raise it in `package.json`, `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json`, build the installers and publish them as a GitHub release
+6. Install the new version, check that it opens, then delete the copy of the project
 
 For a larger change, make a branch first with `git switch -c <name>`. Never force-push.
 
@@ -24,7 +25,7 @@ These folders can be made again and are never in Git:
 
 Remove the largest with `cargo clean --manifest-path src-tauri/Cargo.toml`. Cargo and npm keep their downloads in their own caches, so nothing large is downloaded again.
 
-`installers` isn't in Git either. Keep it, or publish the files as a GitHub release.
+`installers` isn't in Git either. Publish its files as a GitHub release before you delete it.
 
 Before you delete a whole copy of the project, `git status` must show nothing to commit, and `git log origin/main..` must show nothing.
 

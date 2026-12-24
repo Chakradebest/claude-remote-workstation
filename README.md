@@ -76,3 +76,7 @@ npx tauri build --debug --no-bundle && npm run test:app   # the real app
 `npm run dev` shows the interface alone in a browser, where nothing can be opened. [scripts/linux.sh](scripts/linux.sh) builds and tests in WSL.
 
 More: [architecture](docs/ARCHITECTURE.md), [progress](docs/PROGRESS.md), [limitations](docs/LIMITATIONS.md), [design](docs/DESIGN.md), [plan](docs/PLAN.md), [workflow](docs/WORKFLOW.md).
+
+## License
+
+[MIT](LICENSE)

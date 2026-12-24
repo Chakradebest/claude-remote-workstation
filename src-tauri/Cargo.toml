@@ -3,6 +3,7 @@ name = "claude-remote-workstation"
 version = "0.1.0"
 description = "Organize your devices, projects and remote tools."
 edition = "2024"
+license = "MIT"
 
 [lib]
 name = "workstation_lib"
