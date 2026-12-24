@@ -9,7 +9,11 @@ Keeps your devices, development projects and remote tools in one place. For Wind
 
 It doesn't control other computers itself. It opens applications that do, and only when you ask. There is no account, analytics or background service.
 
-## Start it
+## Install it
+
+Download the installer for Windows (`.exe`) or Lubuntu (`.deb`) from [Releases](https://github.com/Chakradebest/claude-remote-workstation/releases).
+
+## Build it
 
 You need [Node.js](https://nodejs.org) 22 or newer and [Rust](https://rustup.rs).
 
@@ -26,10 +30,10 @@ Windows 10 or 11 with WebView2, which Windows 11 includes. Rust also needs the V
 
 ### Lubuntu
 
-Lubuntu 24.04 or newer, 64-bit. An old Chromebook is slow at building, so build the `.deb` on a faster Linux computer or in WSL, copy it over and install it:
+Lubuntu 24.04 or newer, 64-bit. An old Chromebook is slow at building, so download the `.deb`, or build it on a faster Linux computer or in WSL. Then install it from its folder:
 
 ```
-sudo apt install "./Claude Remote Workstation_0.1.0_amd64.deb"
+sudo apt install ./*amd64.deb
 ```
 
 To build on Linux, first install Tauri's packages:
