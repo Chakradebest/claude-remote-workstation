@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from "react";
 import { explain, type Backend, type Platform, type Reach } from "../backend";
+import { noRemote, type Ask, type RemoteState, type Reply } from "../backend/remote";
 import { MAX_ACTIVITY, newId, starterData, type Workstation } from "../core/model";
 import { readStored } from "../core/stored";
 
@@ -18,6 +19,7 @@ export interface AppState {
   /** Results of connection checks. Not saved: they are out of date by the next start. */
   status: Record<string, Status>;
   toasts: Toast[];
+  remote: RemoteState;
   /** Something about the saved data that the user should know. Stays until closed. */
   notice: string;
   unsaved: boolean;
@@ -35,11 +37,12 @@ export class Store {
   private saving: Promise<void> = Promise.resolve();
   state: AppState = {
     phase: "loading", failure: "", data: starterData(""), platform: { os: "", dataDir: "", version: "" },
-    status: {}, toasts: [], notice: "", unsaved: false,
+    status: {}, toasts: [], remote: noRemote(), notice: "", unsaved: false,
   };
 
   constructor(readonly backend: Backend) {
     backend.onClose(() => this.flush());
+    backend.remote.onChange((remote) => this.set({ remote }));
   }
 
   subscribe = (listener: () => void) => {
@@ -58,7 +61,7 @@ export class Store {
       const platform = await this.backend.platform();
       const text = await this.backend.loadState(false);
       if (text === null) {
-        this.set({ phase: "ready", platform, data: starterData(platform.os) });
+        this.set({ phase: "ready", platform, data: starterData(platform.os), remote: await this.backend.remote.state() });
         return this.save();
       }
       const main = readStored(text);
@@ -66,7 +69,7 @@ export class Store {
         if (main.dropped) await this.backend.keepCopy();
         const notice = main.dropped
           ? `${main.dropped} saved ${main.dropped === 1 ? "item" : "items"} couldn't be read. The original file was kept in the data folder.` : "";
-        return this.set({ phase: "ready", platform, data: main.data, notice });
+        return this.set({ phase: "ready", platform, data: main.data, notice, remote: await this.backend.remote.state() });
       }
       if (main.reason === "newer") return this.set({ phase: "failed", platform, failure: explain({ code: "newer-data" }) });
 
@@ -84,6 +87,14 @@ export class Store {
     } catch (problem) {
       this.set({ phase: "failed", failure: explain(problem) });
     }
+  }
+
+  /** Asks a connected device something. A problem it reports becomes an error, like any other. */
+  async ask<K extends Reply["reply"]>(deviceId: string, request: Ask, expected: K): Promise<Extract<Reply, { reply: K }>> {
+    const reply = await this.backend.remote.ask(deviceId, request);
+    if (reply.reply === "problem") throw reply;
+    if (reply.reply !== expected) throw { code: "failed", detail: "The device answered something else." };
+    return reply as Extract<Reply, { reply: K }>;
   }
 
   /** Changes the data and saves it. An event also appears under recent activity. */

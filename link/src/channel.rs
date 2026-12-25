@@ -6,7 +6,7 @@ use crate::identity::Identity;
 use serde::{Serialize, de::DeserializeOwned};
 use snow::{Builder, StatelessTransportState, params::NoiseParams};
 use std::io::{self, Read, Write};
-use std::net::{Shutdown, TcpStream};
+use std::net::{Shutdown, SocketAddr, TcpStream};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -138,6 +138,9 @@ impl Sender {
     }
     pub fn data(&mut self, bytes: &[u8]) -> io::Result<()> {
         self.frame(DATA, bytes)
+    }
+    pub fn local_address(&self) -> Option<SocketAddr> {
+        self.stream.local_addr().ok()
     }
     pub fn close(&self) {
         let _ = self.stream.shutdown(Shutdown::Both);

@@ -94,7 +94,9 @@ export function RemoveDevice({ device, onClose }: { device: Device; onClose: () 
   const store = useStore();
   const { projects, shortcuts } = store.state.data;
   const linked = [...projects, ...shortcuts].filter((item) => item.deviceId === device.id).length;
-  const remove = () =>
+  const paired = Boolean(store.state.remote.links[device.id]);
+  const remove = () => {
+    if (paired) void store.attempt(() => store.backend.remote.unpair(device.id));
     store.update((data) => {
       const unlink = <T extends { deviceId: string | null }>(item: T): T => (item.deviceId === device.id ? { ...item, deviceId: null } : item);
       return {
@@ -105,9 +107,10 @@ export function RemoveDevice({ device, onClose }: { device: Device; onClose: () 
         shortcuts: data.shortcuts.map(unlink),
       };
     }, { text: `Removed ${device.name}` });
+  };
   return (
     <Confirm title={`Remove ${device.name}?`} action="Remove device" onConfirm={remove} onClose={onClose}>
-      Its profile and hardware details are deleted. {linked > 0 && `${linked} linked ${linked === 1 ? "item stays" : "items stay"}, without a device. `}Nothing changes on the device itself.
+      Its profile and hardware details are deleted. {linked > 0 && `${linked} linked ${linked === 1 ? "item stays" : "items stay"}, without a device. `}{paired ? "Its pairing is removed too. Files on it stay." : "Nothing changes on the device itself."}
     </Confirm>
   );
 }

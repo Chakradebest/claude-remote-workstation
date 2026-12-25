@@ -64,6 +64,8 @@ function readSettings(raw: unknown): Settings {
   if (typeof theme === "string") settings.theme = theme;
   if (typeof editor === "string") settings.editor = editor;
   if (typeof thisDeviceId === "string") settings.thisDeviceId = thisDeviceId;
+  if (typeof raw.searchEthernet === "boolean") settings.searchEthernet = raw.searchEthernet;
+  if (typeof raw.searchWifi === "boolean") settings.searchWifi = raw.searchWifi;
   return settings;
 }
 

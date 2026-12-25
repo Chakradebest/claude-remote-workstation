@@ -1,6 +1,7 @@
 import { AppWindow, Cpu, Folder, MonitorSmartphone, Settings as SettingsIcon, TriangleAlert, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AppsPage } from "../features/apps";
+import { DevicePage, type DeviceTab } from "../features/device-page";
 import { DevicesPage } from "../features/devices";
 import { HardwarePage } from "../features/hardware";
 import { ProjectsPage } from "../features/projects";
@@ -16,7 +17,12 @@ const PAGES = [
   { id: "hardware", label: "Hardware", icon: Cpu },
   { id: "settings", label: "Settings", icon: SettingsIcon },
 ] as const;
-export type Page = (typeof PAGES)[number]["id"];
+/** "device" is one device's own page, reached from Devices. */
+export type Page = (typeof PAGES)[number]["id"] | "device";
+export interface Extra {
+  tab?: DeviceTab;
+  path?: string;
+}
 
 function useLook() {
   const { backend } = useStore();
@@ -35,12 +41,15 @@ function useLook() {
 
 export function App() {
   const store = useStore();
-  const { phase, failure, notice, toasts } = useAppState();
-  const [place, setPlace] = useState<{ page: Page; id?: string }>({ page: "devices" });
+  const { phase, failure, notice, toasts, data: { settings } } = useAppState();
+  const [place, setPlace] = useState<{ page: Page; id?: string } & Extra>({ page: "devices" });
   const main = useRef<HTMLElement>(null);
   useLook();
-  const go = (page: Page, id?: string) => {
-    setPlace({ page, id });
+  useEffect(() => {
+    if (phase === "ready") void store.backend.remote.search(settings.searchEthernet, settings.searchWifi);
+  }, [store, phase, settings.searchEthernet, settings.searchWifi]);
+  const go = (page: Page, id?: string, extra: Extra = {}) => {
+    setPlace({ page, id, ...extra });
     if (page !== place.page) main.current?.scrollTo(0, 0);
   };
 
@@ -81,7 +90,7 @@ export function App() {
         <ul>
           {PAGES.map(({ id, label, icon: Icon }, index) => (
             <li key={id}>
-              <button type="button" aria-current={place.page === id ? "page" : undefined} title={`${label} (Ctrl+${index + 1})`} onClick={() => go(id)}>
+              <button type="button" aria-current={place.page === id || (place.page === "device" && id === "devices") ? "page" : undefined} title={`${label} (Ctrl+${index + 1})`} onClick={() => go(id)}>
                 <Icon aria-hidden /><span>{label}</span>
               </button>
             </li>
@@ -92,7 +101,8 @@ export function App() {
         <div className="page">
           {notice && <div className="notice" role="alert"><TriangleAlert aria-hidden /><p>{notice}</p><IconButton label="Close message" icon={X} onClick={() => store.closeNotice()} /></div>}
           {place.page === "devices" && <DevicesPage go={go} />}
-          {place.page === "projects" && <ProjectsPage selected={place.id} select={(id) => go("projects", id)} />}
+          {place.page === "device" && place.id && <DevicePage key={place.id} id={place.id} tab={place.tab} path={place.path} go={go} />}
+          {place.page === "projects" && <ProjectsPage selected={place.id} select={(id) => go("projects", id)} go={go} />}
           {place.page === "apps" && <AppsPage />}
           {place.page === "hardware" && <HardwarePage focus={place.id} go={go} />}
           {place.page === "settings" && <SettingsPage />}

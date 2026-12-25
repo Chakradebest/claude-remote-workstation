@@ -77,10 +77,11 @@ function LubuntuGuide() {
   return (
     <details className="guide">
       <summary>Prepare a Lubuntu computer for remote access</summary>
-      <p>Do this once, on the Lubuntu computer itself. Open QTerminal there and run the lines for what you want.</p>
+      <p><strong>For files, a terminal and monitoring, you don't need this page.</strong> Run the setup from the USB stick on the Lubuntu computer, then choose Connect device under Devices.</p>
+      <p>The steps below are for other applications, such as PuTTY or Remote Desktop. They need internet on the Lubuntu computer.</p>
       <ol>
         <li><strong>For a remote terminal,</strong> install the SSH server.<code>sudo apt install openssh-server</code></li>
-        <li><strong>For its desktop,</strong> install xrdp and tell it to start Lubuntu's desktop.<code>sudo apt install xrdp</code><code>echo startlxqt &gt; ~/.xsession</code></li>
+        <li><strong>For its desktop,</strong> install xrdp and tell it to start Lubuntu's desktop. Some people report that parts of the desktop are missing this way.<code>sudo apt install xrdp</code><code>echo startlxqt &gt; ~/.xsession</code></li>
         <li><strong>Find its address.</strong> Put the first one in the device's profile here.<code>hostname -I</code></li>
       </ol>
       <p>Then add a shortcut for the device. Sign out of the Lubuntu desktop before connecting to it with Remote Desktop, because one user can't usually run it twice. Use these on your home network only, and don't forward their ports in your router.</p>

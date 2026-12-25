@@ -6,12 +6,13 @@ import type { Settings } from "../core/model";
 import { applyImport, exportProfiles, readProfiles, type ImportPlan } from "../core/portable";
 import { Button, Dialog, Field, PageHeader, Segmented } from "../ui";
 import { useFound } from "./apps";
+import { KINDS } from "./link-status";
 
 const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 export function SettingsPage() {
   const store = useStore();
-  const { data, platform } = useAppState();
+  const { data, platform, remote } = useAppState();
   const { settings } = data;
   const [open, setOpen] = useState<"export" | { plan: ImportPlan } | { message: string; details: string[] } | null>(null);
   const found = useFound([settings.editor]);
@@ -72,6 +73,15 @@ export function SettingsPage() {
               </div>
             )}
           </Field>
+        </section>
+        <section>
+          <h2>Connections</h2>
+          <p>Where to look for your devices. A cable is always preferred, and Wi-Fi takes over without one. Everything is encrypted, and only paired devices are used.</p>
+          <label className="check"><input type="checkbox" checked={settings.searchEthernet} onChange={() => set({ searchEthernet: !settings.searchEthernet })} /><span>Ethernet, including a cable straight to a device</span></label>
+          <label className="check"><input type="checkbox" checked={settings.searchWifi} onChange={() => set({ searchWifi: !settings.searchWifi })} /><span>Wi-Fi</span></label>
+          <ul className="ports">
+            {remote.ports.filter((port) => port.up || port.kind === "ethernet").map((port) => <li key={port.index} className="status" data-tone={port.up ? "good" : "none"}>{KINDS[port.kind]}: {port.hardware}, {port.up ? "connected" : "no cable"}</li>)}
+          </ul>
         </section>
         <section>
           <h2>Profiles</h2>

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-remote-diagnose"
+description = "Enables the remote_diagnose command without any pre-configured scope."
+commands.allow = ["remote_diagnose"]
+
+[[permission]]
+identifier = "deny-remote-diagnose"
+description = "Denies the remote_diagnose command without any pre-configured scope."
+commands.deny = ["remote_diagnose"]

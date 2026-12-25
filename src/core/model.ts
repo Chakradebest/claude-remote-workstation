@@ -78,6 +78,9 @@ export interface Settings {
   /** Program that opens project folders, such as "code". */
   editor: string;
   thisDeviceId: string | null;
+  /** Where devices may be looked for. */
+  searchEthernet: boolean;
+  searchWifi: boolean;
 }
 
 export interface Workstation {
@@ -98,7 +101,7 @@ export const emptyHardware = (): Hardware => ({
 });
 
 export const defaultSettings = (): Settings => ({
-  mode: "system", theme: "fjord", surface: "auto", editor: "code", thisDeviceId: null,
+  mode: "system", theme: "fjord", surface: "auto", editor: "code", thisDeviceId: null, searchEthernet: true, searchWifi: true,
 });
 
 /** What a new installation starts with. Unknown hardware stays blank instead of being guessed. */

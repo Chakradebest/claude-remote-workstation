@@ -1,11 +1,14 @@
-import { ArrowLeft, Code, Folder, FolderOpen, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Code, Folder, FolderOpen, FolderSync, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import type { Extra, Page } from "../app/app";
 import { useAppState, useStore } from "../app/store";
 import { newId, type Project } from "../core/model";
 import { LIMITS, checkProject } from "../core/validate";
 import { ActivityList, Button, Confirm, Dialog, Empty, Field, IconButton, Menu, PageHeader, Segmented, When, useErrors } from "../ui";
 
-export function ProjectsPage({ selected, select }: { selected?: string; select: (id?: string) => void }) {
+type Go = (page: Page, id?: string, extra?: Extra) => void;
+
+export function ProjectsPage({ selected, select, go }: { selected?: string; select: (id?: string) => void; go: Go }) {
   const { data } = useAppState();
   const [adding, setAdding] = useState(false);
   const project = data.projects.find((item) => item.id === selected);
@@ -42,7 +45,7 @@ export function ProjectsPage({ selected, select }: { selected?: string; select: 
               </section>
             ))}
           </nav>
-          {project ? <Detail key={project.id} project={project} back={() => select()} />
+          {project ? <Detail key={project.id} project={project} back={() => select()} go={go} />
             : <div className="detail none"><p className="hint">Choose a project to see its folder, tasks and notes.</p></div>}
         </div>
       )}
@@ -51,9 +54,10 @@ export function ProjectsPage({ selected, select }: { selected?: string; select: 
   );
 }
 
-function Detail({ project, back }: { project: Project; back: () => void }) {
+function Detail({ project, back, go }: { project: Project; back: () => void; go: Go }) {
   const store = useStore();
-  const { data } = useAppState();
+  const { data, remote } = useAppState();
+  const linked = project.deviceId && remote.links[project.deviceId] ? data.devices.find((item) => item.id === project.deviceId) : undefined;
   const [open, setOpen] = useState<"edit" | "remove" | null>(null);
   const [task, setTask] = useState("");
   const about = { projectId: project.id, deviceId: project.deviceId };
@@ -87,6 +91,7 @@ function Detail({ project, back }: { project: Project; back: () => void }) {
           <>
             <Button icon={Code} onClick={() => void store.openProject(project.id, true)}>Open in editor</Button>
             <Button icon={FolderOpen} onClick={() => void store.openProject(project.id, false)}>Show folder</Button>
+            {linked && <Button icon={FolderSync} onClick={() => go("device", linked.id, { tab: "files", path: project.folder })}>Open on {linked.name}</Button>}
           </>
         ) : <Button icon={Folder} onClick={() => setOpen("edit")}>Choose folder</Button>}
       </div>

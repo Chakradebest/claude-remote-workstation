@@ -1,16 +1,20 @@
-import { Cpu, MonitorSmartphone, Pencil, Play, Plus, RefreshCw, Search, Star, Trash2 } from "lucide-react";
+import { Cpu, Link2, MonitorSmartphone, PanelsTopLeft, Pencil, Play, Plus, RefreshCw, Search, Star, Trash2 } from "lucide-react";
 import { useState } from "react";
-import type { Page } from "../app/app";
+import type { Link } from "../backend/remote";
+import type { Extra, Page } from "../app/app";
 import { useAppState, useStore, type Status } from "../app/store";
 import type { Device } from "../core/model";
 import { ActivityList, Button, Empty, IconButton, Menu, PageHeader } from "../ui";
 import { DeviceArt } from "../ui/device-art";
 import { clock } from "../ui/time";
+import { ConnectDialog } from "./connect";
 import { DeviceForm, RemoveDevice } from "./device-form";
+import { linkStatus } from "./link-status";
 
 /** Always in words. The dot only repeats them. */
-function describe(device: Device, isThis: boolean, status?: Status): [tone: string, text: string] {
+function describe(device: Device, isThis: boolean, link?: Link, status?: Status): [tone: string, text: string] {
   if (isThis) return ["good", "This computer"];
+  if (link) return linkStatus(link);
   if (!device.address) return ["none", "No address set"];
   if (!status) return ["none", "Not checked"];
   if (status.state === "checking") return ["busy", "Checking"];
@@ -23,11 +27,11 @@ function describe(device: Device, isThis: boolean, status?: Status): [tone: stri
   }[status.state] as [string, string];
 }
 
-type Open = { what: "add" } | { what: "edit" | "hardware" | "remove"; device: Device } | null;
+type Open = { what: "add" } | { what: "connect"; device?: Device } | { what: "edit" | "hardware" | "remove"; device: Device } | null;
 
-export function DevicesPage({ go }: { go: (page: Page, id?: string) => void }) {
+export function DevicesPage({ go }: { go: (page: Page, id?: string, extra?: Extra) => void }) {
   const store = useStore();
-  const { data, status } = useAppState();
+  const { data, status, remote } = useAppState();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<Open>(null);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -37,7 +41,7 @@ export function DevicesPage({ go }: { go: (page: Page, id?: string) => void }) {
       return words.every((word) => text.includes(word));
     })
     .sort((a, b) => Number(b.favorite) - Number(a.favorite));
-  const checkable = data.devices.filter((device) => device.address && device.id !== data.settings.thisDeviceId);
+  const checkable = data.devices.filter((device) => device.address && device.id !== data.settings.thisDeviceId && !remote.links[device.id]);
   const tasks = data.projects.flatMap((project) => project.tasks.filter((task) => !task.done).map((task) => ({ project, task })));
   const close = () => setOpen(null);
 
@@ -49,7 +53,8 @@ export function DevicesPage({ go }: { go: (page: Page, id?: string) => void }) {
           <input type="search" placeholder="Search devices" aria-label="Search devices" value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         {checkable.length > 0 && <Button icon={RefreshCw} onClick={() => checkable.forEach((device) => void store.check(device.id))}>Check all</Button>}
-        <Button look="primary" icon={Plus} onClick={() => setOpen({ what: "add" })}>Add device</Button>
+        <Button icon={Plus} onClick={() => setOpen({ what: "add" })}>Add device</Button>
+        <Button look="primary" icon={Link2} onClick={() => setOpen({ what: "connect" })}>Connect device</Button>
       </PageHeader>
 
       {!data.devices.length ? (
@@ -64,7 +69,8 @@ export function DevicesPage({ go }: { go: (page: Page, id?: string) => void }) {
         <ul className="shelf">
           {shown.map((device) => {
             const isThis = device.id === data.settings.thisDeviceId;
-            const [tone, text] = describe(device, isThis, status[device.id]);
+            const link = remote.links[device.id];
+            const [tone, text] = describe(device, isThis, link, status[device.id]);
             const shortcuts = data.shortcuts.filter((item) => item.deviceId === device.id);
             return (
               <li key={device.id} className="device">
@@ -75,6 +81,7 @@ export function DevicesPage({ go }: { go: (page: Page, id?: string) => void }) {
                     onClick={() => store.update((all) => ({ ...all, devices: all.devices.map((item) => (item.id === device.id ? { ...item, favorite: !item.favorite } : item)) }))} />
                   <Menu label={`More for ${device.name}`} items={[
                     { label: "Edit", icon: Pencil, onSelect: () => setOpen({ what: "edit", device }) },
+                    ...(isThis || link ? [] : [{ label: "Connect", icon: Link2, onSelect: () => setOpen({ what: "connect", device }) }]),
                     { label: "Hardware", icon: Cpu, onSelect: () => go("hardware", device.id) },
                     { label: "Remove", icon: Trash2, danger: true, onSelect: () => setOpen({ what: "remove", device }) },
                   ]} />
@@ -84,7 +91,8 @@ export function DevicesPage({ go }: { go: (page: Page, id?: string) => void }) {
                 {device.description && <p className="device-description">{device.description}</p>}
                 {(!isThis || shortcuts.length > 0) && (
                   <div className="device-actions">
-                    {!isThis && (device.address
+                    {link && <Button icon={PanelsTopLeft} aria-label={`Open ${device.name}`} onClick={() => go("device", device.id)}>Open</Button>}
+                    {!isThis && !link && (device.address
                       ? <Button icon={RefreshCw} disabled={status[device.id]?.state === "checking"} aria-label={`Check ${device.name}`} onClick={() => void store.check(device.id)}>Check</Button>
                       : <Button aria-label={`Add an address for ${device.name}`} onClick={() => setOpen({ what: "edit", device })}>Add address</Button>)}
                     {shortcuts.map((item) => <Button key={item.id} icon={Play} aria-label={`Open ${item.name}`} onClick={() => void store.launch(item.id)}>{item.name}</Button>)}
@@ -114,6 +122,7 @@ export function DevicesPage({ go }: { go: (page: Page, id?: string) => void }) {
         </section>
       </div>
 
+      {open?.what === "connect" && <ConnectDialog device={open.device} onClose={close} onDone={(id) => { close(); go("device", id); }} />}
       {open?.what === "add" && <DeviceForm onClose={close} />}
       {open?.what === "edit" && <DeviceForm device={open.device} onClose={close} />}
       {open?.what === "remove" && <RemoveDevice device={open.device} onClose={close} />}

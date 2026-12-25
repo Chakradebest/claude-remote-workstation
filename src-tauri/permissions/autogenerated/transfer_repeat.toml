@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-transfer-repeat"
+description = "Enables the transfer_repeat command without any pre-configured scope."
+commands.allow = ["transfer_repeat"]
+
+[[permission]]
+identifier = "deny-transfer-repeat"
+description = "Denies the transfer_repeat command without any pre-configured scope."
+commands.deny = ["transfer_repeat"]

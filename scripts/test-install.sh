@@ -33,12 +33,12 @@ pc pair "$code"; until_ok 5 grep -q 'Paired with Test PC' /tmp/window; pc check
 passed "found and paired over the cable, through the firewall"
 sleep 50; address; pc check
 passed "the cable still works after the usual wait for a router has passed"
-sudo ip link set cable0 down; sleep 3; ! pc find 2>/dev/null; sudo ip link set cable0 up
+sudo ip link set cable0 down; sleep 3; if pc find 2>/dev/null; then false; fi; sudo ip link set cable0 up
 until_ok 20 pc check
 passed "works again after the cable was unplugged"
 
 sudo ip netns exec pc ip address add 203.0.113.2/24 dev eth0; sudo ip address add 203.0.113.1/24 dev cable0
-! sudo ip netns exec pc timeout 3 bash -c 'echo > /dev/tcp/203.0.113.1/47800' 2>/dev/null
+if sudo ip netns exec pc timeout 3 bash -c 'echo > /dev/tcp/203.0.113.1/47800' 2>/dev/null; then false; fi
 passed "the firewall refuses addresses that aren't local"
 
 sudo kill -9 "$(pgrep -x workstation-age | head -1)"; until_ok 15 pc check
@@ -55,8 +55,10 @@ sudo dpkg -i "$kit"/files/*.deb >/dev/null; until_ok 10 pc check
 passed "an upgrade keeps the key and pairing"
 
 sudo dpkg --purge workstation-agent >/dev/null
-! pgrep -x workstation-age; [ "$(sudo ufw status | grep -c 'Workstation Agent')" = 0 ]
-! sudo find / -xdev -name '*workstation-agent*' -not -path '/proc/*' -not -path '/home/*' -not -path '/tmp/*' -not -path '/var/log/*' 2>/dev/null | grep .
-! nmcli -g NAME connection | grep -q 'Workstation cable'
+left=$(pgrep -x workstation-age || true)
+left+=$(sudo ufw status | grep 'Workstation Agent' || true)
+left+=$(sudo find / -xdev \( -name '*workstation-agent*' -o -name 'workstation-cable*' \) -not -path '/proc/*' -not -path '/home/*' -not -path '/tmp/*' -not -path '/var/log/*' 2>/dev/null || true)
+left+=$(nmcli -g NAME connection | grep 'Workstation cable' || true)
+[ -z "$left" ] || { echo "left behind: $left"; false; }
 passed "uninstalling leaves nothing behind"
 echo "All installer tests passed."
