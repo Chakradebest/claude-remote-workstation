@@ -89,8 +89,8 @@ export function ConnectDialog({ device, onClose, onDone }: { device?: Device; on
       )}
       {free.length > 0 && (
         <div className="pair">
-          <Field label="Pairing code" error={error}>
-            {(props) => <input {...props} className="pairing-code" inputMode="numeric" autoComplete="off" maxLength={7} placeholder="123 456" value={code} onChange={(e) => setCode(e.target.value)} />}
+          <Field label="Pairing code" error={error} hint="Six digits. Spaces don't matter.">
+            {(props) => <input {...props} className="pairing-code" inputMode="numeric" autoComplete="off" maxLength={7} value={code} onChange={(e) => setCode(e.target.value)} />}
           </Field>
           {!device && (
             <Field label="Profile">

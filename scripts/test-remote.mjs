@@ -121,7 +121,7 @@ try {
 
   await page.tab("Terminal");
   await page.click("Open terminal");
-  await until("the prompt", async () => (await screen()).includes("$"));
+  await until("the prompt", async () => (await screen()).includes("~$"));
   await page.type("echo it-works-$((6*7)); X=kept");
   await page.enter();
   await until("the answer", async () => (await screen()).includes("it-works-42"));

@@ -5,9 +5,19 @@ Keeps your devices, development projects and remote tools in one place. For Wind
 - **Devices:** profiles with connection checks, favorites and search
 - **Projects:** folders, tasks and notes, sorted by workstation
 - **Apps:** shortcuts to remote desktop and terminal applications you already have
+- **Connected devices:** how a paired Chromebook or Linux computer is doing, its files, and a terminal on it
 - **Hardware:** what is inside each device, and plans for it
 
-It doesn't control other computers itself. It opens applications that do, and only when you ask. There is no account, analytics or background service.
+A small agent on the other computer makes the last one possible. You pair it once with a code. Everything is encrypted, stays on your own cable or network, and works without internet. There is no account and no analytics.
+
+## Connect a Chromebook with Lubuntu
+
+1. Get `Chromebook-setup.zip` from [Releases](https://github.com/Chakradebest/claude-remote-workstation/releases) and unpack it onto a USB stick.
+2. On the Chromebook, open the folder and double-click **Set up this Chromebook**. It asks for your password and shows a pairing code.
+3. Connect an Ethernet cable straight to your main PC, or have both on the same Wi-Fi.
+4. In the app: **Devices**, **Connect device**, and type the code.
+
+More in [docs/DEVICES.md](docs/DEVICES.md).
 
 ## Install it
 
@@ -73,7 +83,7 @@ cargo test --manifest-path src-tauri/Cargo.toml   # storage, launching, connecti
 npx tauri build --debug --no-bundle && npm run test:app   # the real app
 ```
 
-`npm run dev` shows the interface alone in a browser, where nothing can be opened. [scripts/linux.sh](scripts/linux.sh) builds and tests in WSL.
+`npm run dev` shows the interface alone in a browser, where nothing can be opened. GitHub builds and tests the Linux app and the agent: see [.github/workflows](.github/workflows). On Windows, `cargo build --release --target x86_64-unknown-linux-musl` in `agent` builds the agent, `scripts/test-agent.sh` tests it in WSL, and `node scripts/test-remote.mjs` connects the real app to it.
 
 More: [architecture](docs/ARCHITECTURE.md), [progress](docs/PROGRESS.md), [limitations](docs/LIMITATIONS.md), [design](docs/DESIGN.md), [plan](docs/PLAN.md), [workflow](docs/WORKFLOW.md).
 

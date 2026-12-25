@@ -1,6 +1,13 @@
 # Known limitations
 
-- **Not tried on your hardware yet.** The Linux version ran on Ubuntu 24.04 in WSL, not on Lubuntu or the Chromebook. Speed and memory use there are unknown.
+- **The agent hasn't run on the real Chromebooks yet.** It was tested on Ubuntu 26.04, the same version as theirs, with a simulated cable. Real cables, Wi-Fi, sleep and Lubuntu's file manager are still to be tried.
+- **A sleeping Chromebook can't be reached,** and nothing can wake it over the network. Its own power settings decide when it sleeps.
+- **The network can't tell "off" from "no answer".** The app says the second.
+- **No remote desktop yet.** The connection offers files, a terminal and monitoring, not the screen.
+- **Wi-Fi hosted by the main PC isn't included yet.** Both must be on the same Wi-Fi. Guest networks often keep devices apart.
+- **USB cables don't connect two computers.** A USB-to-Ethernet adapter counts as Ethernet.
+- **The pairing library (spake2) hasn't been audited** by an outside party. The encryption uses the established Noise protocol.
+- **With a router on the cable, the Chromebook gets no public IPv6 address through it.** IPv4 works as usual.
 - **64-bit Intel and AMD only.** A Chromebook with an ARM or 32-bit processor needs its own build.
 - **Memory on Linux.** About 535 MB across all its processes in the test, which counts shared memory more than once and used no graphics card. On a computer with 2 GB, close it when you don't need it.
 - **A connection check tries one port.** "No answer" can also mean a firewall blocks it, or the device sleeps.

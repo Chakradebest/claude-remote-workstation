@@ -63,11 +63,26 @@ fn write_packet(stream: &mut TcpStream, bytes: &[u8]) -> io::Result<()> {
     packet.extend(bytes);
     stream.write_all(&packet)
 }
-fn read_packet(stream: &mut TcpStream) -> io::Result<Vec<u8>> {
+/// Fills the buffer. Each time the stream's time limit passes, asks whether to go on, and
+/// keeps what has arrived so far.
+fn read_all(stream: &mut TcpStream, buffer: &mut [u8], wait: &dyn Fn() -> bool) -> io::Result<()> {
+    let mut have = 0;
+    while have < buffer.len() {
+        match stream.read(&mut buffer[have..]) {
+            Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+            Ok(length) => have += length,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) if matches!(e.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) && wait() => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+fn read_packet(stream: &mut TcpStream, wait: &dyn Fn() -> bool) -> io::Result<Vec<u8>> {
     let mut length = [0; 2];
-    stream.read_exact(&mut length)?;
+    read_all(stream, &mut length, wait)?;
     let mut bytes = vec![0; u16::from_be_bytes(length) as usize];
-    stream.read_exact(&mut bytes)?;
+    read_all(stream, &mut bytes, wait)?;
     Ok(bytes)
 }
 
@@ -91,7 +106,7 @@ impl Secure {
                 let length = noise.write_message(&[], &mut buffer).map_err(bad)?;
                 write_packet(&mut stream, &buffer[..length])?;
             } else {
-                let packet = read_packet(&mut stream)?;
+                let packet = read_packet(&mut stream, &|| false)?;
                 noise.read_message(&packet, &mut buffer).map_err(bad)?;
             }
         }
@@ -153,10 +168,14 @@ impl Receiver {
     }
     /// An error ends the connection: after one, the two sides no longer agree on the count.
     pub fn frame(&mut self) -> io::Result<Frame> {
+        self.frame_while(&|| false)
+    }
+    /// Waits as long as `wait` says so, which is asked each time the time limit passes.
+    pub fn frame_while(&mut self, wait: &dyn Fn() -> bool) -> io::Result<Frame> {
         let mut whole = Vec::new();
         let mut first = None;
         loop {
-            let packet = read_packet(&mut self.stream)?;
+            let packet = read_packet(&mut self.stream, wait)?;
             let mut plain = vec![0; packet.len()];
             let length = self.state.read_message(self.nonce, &packet, &mut plain).map_err(bad)?;
             self.nonce += 1;
@@ -241,6 +260,26 @@ pub(crate) mod tests {
         packet[1] ^= 1;
         write_packet(&mut raw, &packet[..length]).unwrap();
         assert!(server.receiver.frame().is_err(), "a changed packet");
+    }
+
+    #[test]
+    fn a_slow_packet_stays_whole_and_waiting_can_be_ended() {
+        let (client, mut server, ..) = pair();
+        server.receiver.set_timeout(Some(Duration::from_millis(30))).unwrap();
+        let mut raw = client.sender.stream.try_clone().unwrap();
+        let mut packet = vec![0; 64];
+        let length = client.sender.state.write_message(0, &[DATA, 5, 6], &mut packet).unwrap();
+        let mut whole = (length as u16).to_be_bytes().to_vec();
+        whole.extend(&packet[..length]);
+        let slow = std::thread::spawn(move || {
+            for byte in whole {
+                raw.write_all(&[byte]).unwrap();
+                std::thread::sleep(Duration::from_millis(15));
+            }
+        });
+        assert_eq!(server.receiver.frame_while(&|| true).unwrap(), Frame::Data(vec![5, 6]));
+        slow.join().unwrap();
+        assert!(server.receiver.frame_while(&|| false).is_err());
     }
 
     #[test]

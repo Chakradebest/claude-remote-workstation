@@ -48,6 +48,7 @@ class Live {
       return !(key === "v" || (key === "c" && terminal.hasSelection()) || /^[1-5]$/.test(key));
     });
     this.fit();
+    if (this.element.isConnected) terminal.focus();
     terminal.onData((text) => {
       if (this.id !== null && this.phase === "ready") void this.backend.remote.writeTerminal(this.id, text).catch(() => {});
     });

@@ -1,6 +1,6 @@
 // Tests the real app with real files and programs, in a temporary data folder.
 //   Windows: node scripts/test-app.mjs        after: npx tauri build --debug --no-bundle
-//   Linux:   scripts/linux.sh app             after: scripts/linux.sh build
+//   Linux:   runs at GitHub, see .github/workflows/app.yml
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";

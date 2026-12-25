@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 2026-12-23, version 0.1.0.
+Last updated 2026-12-25, version 0.2.0.
 
 | Milestone | State |
 |---|---|
@@ -9,6 +9,25 @@ Last updated 2026-12-23, version 0.1.0.
 | 3. Application shortcuts and hardware pages | Done |
 | 4. Visual design, accessibility, responsive layout | Done, screen reader not tried |
 | 5. Tests, fixes and documentation | Done, except the manual tests below |
+
+## Version 0.2.0: connected devices
+
+| Milestone | State |
+|---|---|
+| Hardware checks: Q1VZC "Parrot" with Ethernet, C720 "Peppy" with Wi-Fi, both Lubuntu 26.04 64-bit | Done |
+| Encrypted link, pairing, discovery | Done |
+| Agent and clickable installer | Done, not yet run on the Chromebooks |
+| Files, terminal, monitoring, diagnostics, reconnecting | Done |
+| Switching between a cable and Wi-Fi | Built. Only reconnecting on one network was tested |
+| Both real Chromebooks | Next |
+| Wi-Fi hosted by the main PC | Later |
+| Fire TV Stick | After the first Chromebook connection works |
+
+| Verified in 0.2.0 | How |
+|---|---|
+| Strangers, wrong codes, someone in between, repeated or changed packets are refused | Library tests, agent tests |
+| Installing by launcher, no router, unplugging, firewall, crash, wrong clock, upgrade, uninstall | Ubuntu 26.04 at GitHub, with a simulated cable |
+| Pairing, monitoring, a 60 MB file with the agent killed on the way, terminal through a break, app restart, impostor, unpairing | The real Windows app with a real agent in WSL |
 
 ## Verified
 
@@ -30,7 +49,10 @@ Last updated 2026-12-23, version 0.1.0.
 
 ## Needs a manual test
 
-- [ ] Install the `.deb` on the Lubuntu Chromebook, and see how fast it is
+- [ ] Set up both Chromebooks from the USB stick, and pair them
+- [ ] Unplug the cable during a transfer and a terminal; sleep and wake
+- [ ] Switch the Q1VZC between cable and Wi-Fi
+- [ ] Install the app's `.deb` on a Chromebook, and see how fast it is
 - [ ] Follow the Lubuntu steps in [APPS.md](APPS.md), then connect with SSH and Remote Desktop
 - [ ] Check a real device on the network
 - [ ] The Windows installer
@@ -41,5 +63,6 @@ Last updated 2026-12-23, version 0.1.0.
 
 ## Next
 
-1. Record the Chromebook's model, processor and RAM on the Hardware page
-2. Start the Chromebook Universal Hardware Hub as its own project
+1. Try both Chromebooks
+2. Fire TV Stick: research, then a normal app that can be uninstalled
+3. Start the Chromebook Universal Hardware Hub as its own project

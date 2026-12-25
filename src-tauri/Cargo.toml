@@ -1,6 +1,6 @@
 [package]
 name = "claude-remote-workstation"
-version = "0.1.0"
+version = "0.2.0"
 description = "Organize your devices, projects and remote tools."
 edition = "2024"
 license = "MIT"

@@ -119,8 +119,7 @@ impl Remote {
                     Ok(Reply::Session { session }) => {
                         *lock(&open.session) = Some(session);
                         tell(window, &News::Ready);
-                        let used = link.receiver.set_timeout(Some(Duration::from_secs(1))).is_ok();
-                        *lock(&open.sender) = used.then_some(link.sender);
+                        *lock(&open.sender) = Some(link.sender);
                         if open.stop.load(Ordering::SeqCst) {
                             break;
                         }
@@ -150,36 +149,21 @@ impl Remote {
 
     /// True when the shell has finished, false when the connection broke.
     fn show(&self, open: &Open, receiver: &mut workstation_link::channel::Receiver, window: &Channel<InvokeResponseBody>) -> bool {
-        let _ = receiver.set_timeout(None);
-        // Reading waits without a limit, so that no packet is cut in two. This ends it when
-        // the device's main connection notices that the way is gone.
-        let over = AtomicBool::new(false);
-        std::thread::scope(|scope| {
-            scope.spawn(|| {
-                while !over.load(Ordering::SeqCst) {
-                    if !self.is_connected(&open.device_id) || open.stop.load(Ordering::SeqCst) {
-                        if let Some(sender) = lock(&open.sender).take() {
-                            sender.close();
-                        }
-                        return;
+        // Closing a stalled connection doesn't wake a waiting read on Windows, so it looks up
+        // regularly whether the device's main connection has noticed that the way is gone.
+        let _ = receiver.set_timeout(Some(Duration::from_millis(300)));
+        let wait = || self.is_connected(&open.device_id) && !open.stop.load(Ordering::SeqCst);
+        loop {
+            match receiver.frame_while(&wait) {
+                Ok(Frame::Data(bytes)) => {
+                    if window.send(InvokeResponseBody::Raw(bytes)).is_err() {
+                        return true;
                     }
-                    std::thread::sleep(Duration::from_millis(200));
                 }
-            });
-            let ended = loop {
-                match receiver.frame() {
-                    Ok(Frame::Data(bytes)) => {
-                        if window.send(InvokeResponseBody::Raw(bytes)).is_err() {
-                            break true;
-                        }
-                    }
-                    Ok(Frame::Json(_)) => break true,
-                    Err(_) => break false,
-                }
-            };
-            over.store(true, Ordering::SeqCst);
-            ended
-        })
+                Ok(Frame::Json(_)) => return true,
+                Err(_) => return false,
+            }
+        }
     }
 }
 
