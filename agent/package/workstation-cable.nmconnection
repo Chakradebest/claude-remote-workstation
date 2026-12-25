@@ -1,0 +1,14 @@
+# Lets a cable straight to another computer work without a router. With a router, the
+# address still comes from it: only the wait for one never ends.
+[connection]
+id=Workstation cable
+uuid=5b0c7a52-7d0e-4c0f-9a3e-2f6f1f6b4c10
+type=ethernet
+autoconnect-priority=5
+
+[ipv4]
+method=auto
+dhcp-timeout=2147483647
+
+[ipv6]
+method=link-local

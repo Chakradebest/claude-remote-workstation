@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+case $1 in remove|purge)
+  rm -f /etc/polkit-1/rules.d/49-workstation-agent.rules
+  if [ -d /run/systemd/system ]; then
+    systemctl daemon-reload || true
+    if systemctl is-active --quiet NetworkManager; then nmcli connection reload || true; fi
+  fi ;;
+esac
+# The agent's own key, pairings and history. Files that were sent here stay.
+[ "$1" != purge ] || rm -rf /var/lib/workstation-agent

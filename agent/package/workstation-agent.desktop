@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Workstation Agent
+Comment=Show a pairing code, or remove paired computers
+Exec=qterminal -e workstation-agent menu
+Icon=network-workstation
+Categories=Settings;System;

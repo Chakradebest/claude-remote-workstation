@@ -1,0 +1,18 @@
+[package]
+name = "workstation-link"
+version = "0.2.0"
+description = "Encrypted connection, pairing and discovery, shared by the app and the device agent."
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+getrandom = "0.4.4"
+hmac = "0.13.0"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha2 = "0.11.3"
+snow = "0.10.3"
+socket2 = { version = "0.6.7", features = ["all"] }
+spake2 = "0.4.0"
+subtle = "2.6.1"

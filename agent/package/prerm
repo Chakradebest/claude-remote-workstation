@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+[ "$1" = remove ] || exit 0
+for unit in /etc/systemd/system/multi-user.target.wants/workstation-agent@*.service; do
+  [ -L "$unit" ] && systemctl disable --now "$(basename "$unit")" 2>/dev/null || true
+done
+if command -v ufw >/dev/null; then
+  while read -r range; do
+    ufw delete allow from "$range" to any port 47800 >/dev/null || true
+  done < /usr/share/workstation-agent/ranges
+fi

@@ -1,0 +1,18 @@
+[Unit]
+Description=Workstation Agent for %i
+After=network.target
+StartLimitIntervalSec=0
+
+[Service]
+User=%i
+ExecStart=/usr/bin/workstation-agent run
+Restart=always
+RestartSec=2
+StateDirectory=workstation-agent
+StateDirectoryMode=0700
+RuntimeDirectory=workstation-agent
+RuntimeDirectoryMode=0700
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

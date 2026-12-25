@@ -1,0 +1,4 @@
+# One program that runs on any 64-bit Intel or AMD Linux, and can be built on Windows.
+[target.x86_64-unknown-linux-musl]
+linker = "rust-lld"
+rustflags = ["-C", "link-self-contained=yes"]

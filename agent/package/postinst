@@ -1,0 +1,39 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+
+# An upgrade keeps the user it was set up for.
+old=$(ls /etc/systemd/system/multi-user.target.wants/ 2>/dev/null | sed -n 's/^workstation-agent@\(.*\)\.service$/\1/p' | head -1)
+user=$old
+[ -n "$user" ] || user=$WORKSTATION_USER
+[ -n "$user" ] || { id=${PKEXEC_UID:-$SUDO_UID}; [ -z "$id" ] || [ "$id" = 0 ] || user=$(id -nu "$id"); }
+if [ -z "$user" ]; then
+  people=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ { print $1 }')
+  [ "$(echo "$people" | wc -w)" = 1 ] && user=$people
+fi
+case $user in
+  ''|root|*[!a-zA-Z0-9_.-]*)
+    echo "workstation-agent: couldn't tell which user it is for. Run: sudo env WORKSTATION_USER=<name> dpkg-reconfigure workstation-agent"
+    exit 0 ;;
+esac
+id "$user" >/dev/null
+
+mkdir -p /etc/polkit-1/rules.d
+cat > /etc/polkit-1/rules.d/49-workstation-agent.rules <<RULE
+// From workstation-agent: a paired computer may restart this one.
+polkit.addRule(function(action, subject) {
+  if ((action.id == "org.freedesktop.login1.reboot" || action.id == "org.freedesktop.login1.reboot-multiple-sessions") && subject.user == "$user") return polkit.Result.YES;
+});
+RULE
+
+if command -v ufw >/dev/null; then
+  while read -r range; do
+    ufw allow from "$range" to any port 47800 comment 'Workstation Agent' >/dev/null || echo "workstation-agent: couldn't add a firewall rule for $range"
+  done < /usr/share/workstation-agent/ranges
+fi
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload
+  systemctl enable "workstation-agent@$user.service" 2>/dev/null
+  systemctl restart "workstation-agent@$user.service"
+  if systemctl is-active --quiet NetworkManager; then nmcli connection reload || true; fi
+fi

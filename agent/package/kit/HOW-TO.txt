@@ -1,0 +1,14 @@
+On each Chromebook:
+
+1. Copy nothing: open this folder on the USB stick.
+2. Double-click "Set up this Chromebook". If you are asked, choose Execute.
+3. Type your Chromebook password when it asks.
+4. A pairing code appears. Type it in Claude Remote Workstation on your main PC.
+
+If double-clicking does nothing: press F4 in this folder and type
+   bash files/setup.sh
+
+It needs no internet. Later, find it in the menu as "Workstation Agent": a new code,
+the status, removing paired computers, and uninstalling are there.
+
+To uninstall by hand:  sudo dpkg --purge workstation-agent

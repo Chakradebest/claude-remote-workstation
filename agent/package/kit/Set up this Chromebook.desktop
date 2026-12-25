@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Set up this Chromebook
+Comment=Installs the Workstation Agent and shows a pairing code
+Icon=system-software-install
+Exec=sh -c "work=\\$(mktemp -d) && cp \\"\\$(dirname \\"\\$1\\")\\"/files/* \\"\\$work\\" && exec qterminal -e \\"bash \\$work/setup.sh\\"" setup %k
