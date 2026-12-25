@@ -47,7 +47,8 @@ mod tests {
         let wait = Duration::from_secs(4);
         assert_eq!(check("127.0.0.1", port, wait), Reach::Open);
         drop(listener);
-        assert_eq!(check("127.0.0.1", port, wait), Reach::PortClosed);
+        // Not the port from above: Linux can connect a freed one to itself.
+        assert_eq!(check("127.0.0.1", 1, wait), Reach::PortClosed);
         assert_eq!(check("no-such-device.invalid", 22, wait), Reach::UnknownName);
         // TEST-NET-1 is reserved for documentation and never answers.
         assert_eq!(check("192.0.2.1", 22, Duration::from_millis(300)), Reach::NoAnswer);
