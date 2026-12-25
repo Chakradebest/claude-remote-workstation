@@ -2,7 +2,7 @@
 # Installs, uses, upgrades and removes the agent on a throwaway Ubuntu with systemd. It changes
 # the firewall, network and clock, so it refuses to run anywhere but on GitHub's machines.
 [ "$GITHUB_ACTIONS" = true ] || { echo "Only for GitHub Actions."; exit 1; }
-set -eE; trap 'echo "FAILED at line $LINENO"; sudo journalctl -u "workstation-agent@*" -n 20 --no-pager; sudo nmcli device; ip -br address; sudo ufw status' ERR
+set -eE; trap 'echo "FAILED at line $LINENO"; sudo journalctl -u "workstation-agent@*" -n 20 --no-pager; sudo nmcli device; sudo nmcli connection; sudo journalctl -u NetworkManager -n 40 --no-pager; ip -br address; sudo ufw status' ERR
 kit=$(realpath "installers/Chromebook setup"); cable=$(realpath link/target/debug/examples/cable); me=$(id -un)
 passed() { echo "ok  $1"; }
 until_ok() { for _ in $(seq "$1"); do "${@:2}" >/tmp/last 2>&1 && return 0; sleep 1; done; cat /tmp/last; return 1; }
@@ -14,7 +14,7 @@ sudo ufw --force enable >/dev/null
 sudo ip netns add pc; sudo ip link add cable0 type veth peer name eth0 netns pc
 sudo ip netns exec pc ip link set lo up; sudo ip netns exec pc ip link set eth0 up
 number=$(sudo ip netns exec pc cat /sys/class/net/eth0/ifindex)
-sudo nmcli device set cable0 managed yes
+sudo nmcli device set cable0 managed yes; sudo ip link set cable0 up
 
 # The launcher, as the file manager starts it, from a folder with a space in its name.
 mkdir -p "/tmp/USB DISK" /tmp/bin; cp -r "$kit/." "/tmp/USB DISK/"
