@@ -1,0 +1,93 @@
+import { Bluetooth, ChevronRight, Cpu, Globe, LogOut, Moon, Network, Power, Radar, RotateCcw, Search, Wifi } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Button, Confirm, Menu } from "../../src/ui";
+import { get, post, type Health, type Network as Networks } from "./api";
+import type { Go } from "./main";
+import { useAnswer } from "./parts";
+
+interface App { id: string; name: string; about: string; group: string }
+const TOOLS = [
+  { page: "wifi", name: "Wi-Fi", text: "Networks nearby, and joining one", icon: Wifi }, { page: "network", name: "Network", text: "Check the connection step by step", icon: Network },
+  { page: "bluetooth", name: "Bluetooth", text: "Devices that show themselves", icon: Bluetooth }, { page: "hardware", name: "Hardware", text: "What is inside and plugged in", icon: Cpu },
+  { page: "inventory", name: "Discovery", text: "Devices in an approved network", icon: Radar }, { page: "website", name: "Website", text: "Certificate and security of a site", icon: Globe },
+] as const;
+const POWER = { restart: ["Restart this computer?", "Restart", "Everything that is open closes, and unsaved work is lost."], off: ["Shut down this computer?", "Shut down", "Everything that is open closes, and unsaved work is lost."], leave: ["Log out?", "Log out", "Everything that is open closes. At the login screen you can also choose Lubuntu as the session."] } as const;
+
+export function PowerMenu() {
+  const [asking, setAsking] = useState<keyof typeof POWER | null>(null);
+  const [error, setError] = useState("");
+  const act = (value: string) => post("control", { set: "power", value }).then(() => setError(""), (problem) => setError((problem as Error).message));
+  return (
+    <>
+      {error && <p className="field-error" role="alert">{error}</p>}
+      <Menu label="Power" items={[
+        { label: "Sleep", icon: Moon, onSelect: () => void act("sleep") }, { label: "Restart", icon: RotateCcw, onSelect: () => setAsking("restart") },
+        { label: "Shut down", icon: Power, onSelect: () => setAsking("off") }, { label: "Log out", icon: LogOut, onSelect: () => setAsking("leave") },
+      ]} />
+      {asking && <Confirm title={POWER[asking][0]} action={POWER[asking][1]} onClose={() => setAsking(null)} onConfirm={() => void act(asking)}>{POWER[asking][2]}</Confirm>}
+    </>
+  );
+}
+
+function AppIcon({ app }: { app: App }) {
+  const [missing, setMissing] = useState(false);
+  return missing ? <span className="app-letter" aria-hidden>{app.name.slice(0, 1).toUpperCase()}</span> : <img src={`/icon/${encodeURIComponent(app.id)}`} alt="" width={40} height={40} loading="lazy" onError={() => setMissing(true)} />;
+}
+
+export function HomePage({ go }: { go: Go }) {
+  const apps = useAnswer<App[]>("apps");
+  const network = useAnswer<Networks>("network");
+  const [health, setHealth] = useState<Health | null>(null);
+  const [now, setNow] = useState(new Date());
+  const [query, setQuery] = useState("");
+  const [error, setError] = useState("");
+  const { load } = network;
+  useEffect(() => {
+    const look = () => { setNow(new Date()); void load(); void get<Health>("health").then(setHealth, () => {}); };
+    look();
+    const timer = setInterval(look, 10000);
+    return () => clearInterval(timer);
+  }, [load]);
+  const start = (app: App) => post("apps/start", { id: app.id }).then(() => { setError(""); setQuery(""); }, (problem) => setError((problem as Error).message));
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = (apps.data ?? []).filter((app) => words.every((word) => `${app.name} ${app.about} ${app.group}`.toLowerCase().includes(word)));
+  const groups = [...new Set(shown.map((app) => app.group))].sort((a, b) => Number(a === "Settings") - Number(b === "Settings") || a.localeCompare(b));
+  const hour = now.getHours();
+  const up = network.data?.interfaces.filter((port) => port.up) ?? [];
+  const battery = health?.battery;
+  const weak = battery && battery.percent <= 5;
+  return (
+    <>
+      <header className="home-head">
+        <div>
+          <h1>{hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}</h1>
+          <p>{now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
+        </div>
+        <PowerMenu />
+      </header>
+      <ul className="home-status">
+        <li><button type="button" className="status" data-tone={up.length ? "good" : "none"} onClick={() => go(up.length ? "network" : "wifi")}>{up.length ? `Connected by ${up.map((port) => port.kind).join(" and ")}` : "Not connected"}</button></li>
+        {battery && <li><button type="button" className="status" data-tone={weak ? "bad" : "good"} onClick={() => go("dashboard")}>{weak ? `Battery ${battery.percent}%. Keep the charger plugged in` : `Battery ${battery.percent}%`}</button></li>}
+        {health && health.failed.length > 0 && <li><button type="button" className="status" data-tone="part" onClick={() => go("dashboard")}>{health.failed.length} {health.failed.length === 1 ? "service needs" : "services need"} attention</button></li>}
+      </ul>
+
+      <h2 className="next">Tools</h2>
+      <ul className="tools">
+        {TOOLS.map(({ page, name, text, icon: Icon }) => <li key={page}><button type="button" onClick={() => go(page)}><Icon aria-hidden /><span><strong>{name}</strong><small>{text}</small></span><ChevronRight aria-hidden /></button></li>)}
+      </ul>
+
+      <div className="apps-head">
+        <h2>Applications</h2>
+        <label className="search"><Search aria-hidden /><input type="search" placeholder="Search applications" aria-label="Search applications" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && shown[0]) void start(shown[0]); }} /></label>
+      </div>
+      {(error || apps.error) && <p className="field-error" role="alert">{error || apps.error}</p>}
+      {apps.data && !shown.length && <p>Nothing matches “{query}”. <Button look="quiet" onClick={() => setQuery("")}>Show all</Button></p>}
+      {groups.map((group) => (
+        <section key={group} className="app-group">
+          <h3>{group}</h3>
+          <ul>{shown.filter((app) => app.group === group).map((app) => <li key={app.id}><button type="button" title={app.about} onClick={() => void start(app)}><AppIcon app={app} /><span>{app.name}</span></button></li>)}</ul>
+        </section>
+      ))}
+    </>
+  );
+}

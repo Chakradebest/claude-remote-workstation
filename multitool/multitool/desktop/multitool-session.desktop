@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Multitool
+Comment=A light desktop for hardware and network diagnostics
+Exec=/usr/bin/multitool-session
+TryExec=/usr/bin/multitool-session
+DesktopNames=LXQt

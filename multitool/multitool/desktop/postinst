@@ -1,0 +1,21 @@
+#!/bin/sh
+set -e
+[ "$1" = configure ] || exit 0
+own=/etc/sddm.conf.d/50-multitool-os.conf
+# Only when this computer already signs in by itself: then into the new session.
+if cat /etc/sddm.conf /etc/sddm.conf.d/*.conf 2>/dev/null | grep -qE '^User=.+'; then
+  mkdir -p /etc/sddm.conf.d
+  printf '# From multitool-os. Removed with it.\n[Autologin]\nSession=multitool-session\n' > $own
+fi
+# Offered first at the login screen. Another one can always be chosen there.
+if [ -d /var/lib/sddm ] && [ -z "$2" ]; then
+  state=/var/lib/sddm/state.conf
+  [ -e $state ] && [ ! -e $state.before-multitool ] && cp -p $state $state.before-multitool
+  user=$(sed -n 's/^User=//p' $state 2>/dev/null | head -1)
+  printf '[Last]\nSession=/usr/share/xsessions/multitool-session.desktop\nUser=%s\n' "$user" > $state
+  chown --reference=/var/lib/sddm $state
+fi
+theme=/usr/share/sddm/themes/lubuntu
+if [ -d $theme ] && [ ! -e $theme/theme.conf.user ]; then
+  printf '# From multitool-os. Removed with it.\n[General]\nbackground=/usr/share/multitool-os/background.png\n' > $theme/theme.conf.user
+fi

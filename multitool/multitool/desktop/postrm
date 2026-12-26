@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+case $1 in remove|purge)
+  rm -f /etc/sddm.conf.d/50-multitool-os.conf
+  theme=/usr/share/sddm/themes/lubuntu/theme.conf.user
+  if grep -q '^# From multitool-os' $theme 2>/dev/null; then rm -f $theme; fi
+  state=/var/lib/sddm/state.conf
+  if [ -e $state.before-multitool ]; then mv -f $state.before-multitool $state; elif grep -q multitool-session $state 2>/dev/null; then rm -f $state; fi ;;
+esac

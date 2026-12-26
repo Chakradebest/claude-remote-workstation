@@ -1,0 +1,42 @@
+#!/bin/sh
+# The Multitool session: a light desktop from parts that come with Lubuntu, with settings of
+# its own. The settings of the Lubuntu session aren't touched.
+share=/usr/share/multitool-os
+export XDG_CURRENT_DESKTOP=LXQt XDG_SESSION_DESKTOP=multitool DESKTOP_SESSION=multitool
+export XDG_CONFIG_HOME="$HOME/.config/multitool-os" QT_QPA_PLATFORMTHEME=lxqt
+export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}" XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share:/var/lib/snapd/desktop}"
+log="${XDG_RUNTIME_DIR:-/tmp}/multitool-session.log"
+exec >"$log" 2>&1
+
+# First start, or a newer version: put the settings in place.
+version=$(cat $share/version)
+if [ "$(cat "$XDG_CONFIG_HOME/version" 2>/dev/null)" != "$version" ]; then
+  mkdir -p "$XDG_CONFIG_HOME/lxqt"
+  cp $share/panel.conf $share/lxqt.conf $share/power.conf "$XDG_CONFIG_HOME/lxqt/"
+  # The nicest icons that are here.
+  for icons in Papirus-Light Papirus breeze Humanity; do
+    if [ -d "/usr/share/icons/$icons" ]; then sed -i "s/^icon_theme=.*/icon_theme=$icons/" "$XDG_CONFIG_HOME/lxqt/lxqt.conf"; break; fi
+  done
+  [ -e "$XDG_CONFIG_HOME/user-dirs.dirs" ] || cp "$HOME/.config/user-dirs.dirs" "$XDG_CONFIG_HOME/" 2>/dev/null
+  echo "$version" > "$XDG_CONFIG_HOME/version"
+fi
+if command -v dbus-update-activation-environment >/dev/null; then dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME; fi
+
+xsetroot -solid '#e8f2f8' -cursor_name left_ptr
+openbox --config-file $share/openbox.xml &
+manager=$!
+sleep 0.5
+run() { command -v "$1" >/dev/null && "$@" & }
+run pcmanfm-qt --desktop --set-wallpaper=$share/background.png --wallpaper-mode=zoom
+run lxqt-policykit-agent
+run lxqt-notificationd
+run lxqt-powermanagement
+run lxqt-panel -c "$XDG_CONFIG_HOME/lxqt/panel.conf"
+sleep 1
+run nm-tray
+run multitool shell
+
+# The session lasts as long as the window manager: "Log out" ends it.
+wait $manager
+for name in multitool pcmanfm-qt lxqt-panel nm-tray lxqt-notificationd lxqt-powermanagement lxqt-policykit-agent; do pkill -u "$(id -u)" -x "$(echo $name | cut -c1-15)"; done
+exit 0

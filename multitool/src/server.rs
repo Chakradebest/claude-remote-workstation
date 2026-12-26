@@ -4,7 +4,7 @@
 use crate::assess::{self, Assessment};
 use crate::jobs::{Jobs, Order};
 use crate::store::{self, Store};
-use crate::{bluetooth, hardware, net, report, run};
+use crate::{apps, bluetooth, control, hardware, net, report, run, shell};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::fs;
@@ -27,7 +27,18 @@ const FILES: &[(&str, &str, &[u8])] = &[
     ("/app.svg", "image/svg+xml", include_bytes!("../ui/icon.svg")),
 ];
 
+#[derive(Clone, Copy, PartialEq)]
+pub enum Way {
+    /// In the user's browser. Ends itself after the window is closed.
+    Window,
+    /// Only the server.
+    Quiet,
+    /// As the desktop itself.
+    Desktop,
+}
+
 struct Tool {
+    way: Way,
     key: String,
     port: u16,
     store: Arc<Store>,
@@ -54,7 +65,7 @@ fn show(address: &str) {
     println!("Open this address in a browser on this computer.");
 }
 
-pub fn open(browser: bool) -> io::Result<()> {
+pub fn open(way: Way) -> io::Result<()> {
     let port = std::env::var("MULTITOOL_PORT").ok().and_then(|text| text.parse().ok()).unwrap_or(PORT);
     let listener = match TcpListener::bind(("127.0.0.1", port)) {
         Ok(listener) => listener,
@@ -69,16 +80,20 @@ pub fn open(browser: bool) -> io::Result<()> {
     let key = store::hex(&store::random::<32>());
     let _ = fs::remove_file(key_file());
     fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(key_file())?.write_all(key.as_bytes())?;
-    let tool = Arc::new(Tool { key, port, store: Arc::new(Store::usual()?), jobs: Jobs::default(), seen: AtomicU64::new(uptime()), devices: Mutex::new(None) });
+    let tool = Arc::new(Tool { way, key, port, store: Arc::new(Store::usual()?), jobs: Jobs::default(), seen: AtomicU64::new(uptime()), devices: Mutex::new(None) });
     tool.store.log("opened");
     let address = format!("http://127.0.0.1:{port}/open?key={}", tool.key);
-    if browser { show(&address) } else { println!("{address}") }
+    match way {
+        Way::Window => show(&address),
+        Way::Quiet => println!("{address}"),
+        Way::Desktop => drop(std::thread::spawn(move || shell::keep_open(&address))),
+    }
 
     let watched = tool.clone();
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_secs(20));
         // The window was closed. Nothing keeps running in the background.
-        if browser && uptime() - watched.seen.load(Ordering::SeqCst) > 300 && !watched.jobs.is_running() {
+        if way == Way::Window && uptime() - watched.seen.load(Ordering::SeqCst) > 300 && !watched.jobs.is_running() {
             let _ = fs::remove_file(key_file());
             std::process::exit(0);
         }
@@ -136,6 +151,16 @@ fn respond(mut stream: &TcpStream, status: &str, kind: &str, extra: &str, body: 
     stream.write_all(head.as_bytes())?;
     stream.write_all(body)
 }
+fn unescape(text: &str) -> String {
+    let mut bytes = Vec::new();
+    let mut rest = text.as_bytes();
+    while let Some((&first, after)) = rest.split_first() {
+        let hex = (first == b'%').then(|| after.get(..2).and_then(|two| u8::from_str_radix(std::str::from_utf8(two).ok()?, 16).ok())).flatten();
+        bytes.push(hex.unwrap_or(first));
+        rest = if hex.is_some() { &after[2..] } else { after };
+    }
+    String::from_utf8_lossy(&bytes).into_owned()
+}
 fn same(one: &str, two: &str) -> bool {
     one.len() == two.len() && one.bytes().zip(two.bytes()).fold(0, |all, (a, b)| all | (a ^ b)) == 0
 }
@@ -169,6 +194,15 @@ impl Tool {
         {
             return respond(&stream, "200 OK", kind, "", bytes);
         }
+        if request.method == "GET"
+            && let Some(id) = request.path.strip_prefix("/icon/")
+        {
+            // Pictures come from this computer's own icon folders. As images, they can't run anything.
+            return match apps::icon(&unescape(id)) {
+                Some((kind, bytes)) => respond(&stream, "200 OK", kind, "", &bytes),
+                None => respond(&stream, "404 Not Found", "text/plain", "", b""),
+            };
+        }
         let (status, body) = match self.api(&request) {
             Ok(body) => ("200 OK", body),
             Err(problem) => problem,
@@ -185,12 +219,23 @@ impl Tool {
         }
         let parts: Vec<&str> = request.path.trim_start_matches("/api/").split('/').collect();
         match (request.method.as_str(), parts.as_slice()) {
-            ("GET", ["overview"]) => Ok(json!({ "version": crate::VERSION, "system": hardware::system(), "now": store::now(),
+            ("GET", ["overview"]) => Ok(json!({ "version": crate::VERSION, "desktop": self.way == Way::Desktop, "system": hardware::system(), "now": store::now(),
                 "tools": { "wifi": run::has("nmcli"), "bluetooth": run::has("bluetoothctl"), "network": run::has("ip") && run::has("ping"), "website": run::has("openssl") } })),
             ("GET", ["health"]) => Ok(json!(hardware::health())),
             ("GET", ["hardware"]) => Ok(json!({ "devices": self.devices(), "abilities": hardware::abilities() })),
             ("GET", ["network"]) => Ok(json!({ "interfaces": net::interfaces(), "gateways": net::gateways(), "nameServers": net::name_servers() })),
             ("GET", ["bluetooth"]) => Ok(bluetooth::adapter()),
+            ("GET", ["apps"]) => Ok(json!(apps::list())),
+            ("POST", ["apps", "start"]) => {
+                #[derive(Deserialize)]
+                struct Start {
+                    id: String,
+                }
+                apps::start(&body::<Start>(request)?.id).map(|()| Value::Null).map_err(wrong)
+            }
+            ("GET", ["control"]) => Ok(control::state()),
+            ("POST", ["control"]) => control::change(body(request)?).map(|()| Value::Null).map_err(wrong),
+            ("POST", ["wifi", "join"]) => control::join(&body(request)?).map(|()| Value::Null).map_err(wrong),
             ("GET", ["job"]) => Ok(json!(self.jobs.current().map(|job| job.view()))),
             ("POST", ["job"]) => self.jobs.start(&self.store, body::<Order>(request)?).map(|view| json!(view)).map_err(wrong),
             ("POST", ["job", "stop"]) => {

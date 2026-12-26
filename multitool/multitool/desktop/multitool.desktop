@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Multitool
+Comment=Hardware and network diagnostics
+Exec=/usr/bin/multitool
+Icon=multitool
+Categories=System;Utility;

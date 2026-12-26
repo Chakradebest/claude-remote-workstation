@@ -1,4 +1,4 @@
-import { Activity, Bluetooth, ClipboardCheck, Cpu, FileText, Globe, Network, Radar, Settings as SettingsIcon, Wifi } from "lucide-react";
+import { Activity, Bluetooth, ClipboardCheck, Cpu, FileText, Globe, House, Network, Radar, Settings as SettingsIcon, Wifi } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyLook } from "../../src/app/themes";
@@ -6,10 +6,13 @@ import { defaultSettings, type Settings } from "../../src/core/model";
 import "../../src/styles/tokens.css";
 import "../../src/styles/app.css";
 import "./multitool.css";
+import { get, type Overview } from "./api";
+import { HomePage } from "./home";
 import { AssessmentsPage, BluetoothPage, DashboardPage, HardwarePage, InventoryPage, NetworkPage, ReportsPage, SettingsPage, WebsitePage, WifiPage } from "./pages";
 import { WorkProvider, useWork } from "./parts";
 
 const PAGES = [
+  { id: "home", label: "Home", icon: House },
   { id: "dashboard", label: "Dashboard", icon: Activity }, { id: "hardware", label: "Hardware", icon: Cpu }, { id: "wifi", label: "Wi-Fi", icon: Wifi }, { id: "bluetooth", label: "Bluetooth", icon: Bluetooth },
   { id: "network", label: "Network", icon: Network }, { id: "inventory", label: "Discovery", icon: Radar }, { id: "website", label: "Website", icon: Globe },
   { id: "assessments", label: "Assessments", icon: ClipboardCheck }, { id: "reports", label: "Reports", icon: FileText }, { id: "settings", label: "Settings", icon: SettingsIcon },
@@ -19,14 +22,16 @@ export type Go = (page: Page) => void;
 
 function load(): Settings {
   try {
-    return { ...defaultSettings(), ...JSON.parse(localStorage.getItem("look") ?? "{}") };
+    return { ...defaultSettings(), mode: "light", ...JSON.parse(localStorage.getItem("look") ?? "{}") };
   } catch {
-    return defaultSettings();
+    return { ...defaultSettings(), mode: "light" };
   }
 }
 
 function App() {
   const [page, setPage] = useState<Page>("dashboard");
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => void get<Overview>("overview").then((overview) => { if (overview.desktop) { setDesktop(true); setPage("home"); } }, () => {}), []);
   const [settings, setSettings] = useState(load);
   const [dark, setDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
   const { job } = useWork();
@@ -46,9 +51,10 @@ function App() {
   return (
     <>
       <nav className="sidebar pane" aria-label="Main"><ul>
-        {PAGES.map(({ id, label, icon: Icon }) => <li key={id}><button type="button" aria-current={page === id ? "page" : undefined} title={label} onClick={() => go(id)}><Icon aria-hidden /><span>{label}</span>{job?.state === "running" && job.kind === id && <i className="busy" aria-label="Running" />}</button></li>)}
+        {PAGES.filter((item) => desktop || item.id !== "home").map(({ id, label, icon: Icon }) => <li key={id}><button type="button" aria-current={page === id ? "page" : undefined} title={label} onClick={() => go(id)}><Icon aria-hidden /><span>{label}</span>{job?.state === "running" && job.kind === id && <i className="busy" aria-label="Running" />}</button></li>)}
       </ul></nav>
       <main ref={main}><div className="page">
+        {page === "home" && <HomePage go={go} />}
         {page === "dashboard" && <DashboardPage go={go} />}
         {page === "hardware" && <HardwarePage />}
         {page === "wifi" && <WifiPage />}

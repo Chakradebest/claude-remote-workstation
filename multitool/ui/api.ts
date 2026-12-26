@@ -1,7 +1,7 @@
 export type Kind = "wifi" | "bluetooth" | "network" | "inventory" | "website";
 export interface Job { id: string; kind: Kind; target: string; state: "running" | "done" | "stopped" | "failed"; percent: number; text: string; record: string | null }
 export interface Overview {
-  version: string; now: number;
+  version: string; now: number; desktop: boolean;
   system: { model: string; host: string; os: string; kernel: string; architecture: string; cpu: string; cores: number; memory: number; disk: string; firmware: string };
   tools: Record<"wifi" | "bluetooth" | "network" | "website", boolean>;
 }

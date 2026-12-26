@@ -1,0 +1,156 @@
+//! The settings a computer needs every day: Wi-Fi, sound, brightness, clock and power. All go
+//! through the system's own services, which decide what this user may do.
+
+use crate::hardware::{folders, name, read};
+use crate::run::{self, run};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::time::Duration;
+
+const LIMIT: Duration = Duration::from_secs(45);
+
+fn screen() -> Option<(String, i64, i64)> {
+    let path = folders("/sys/class/backlight").into_iter().next()?;
+    Some((name(&path), read(path.join("brightness")).parse().ok()?, read(path.join("max_brightness")).parse().ok().filter(|max| *max > 0)?))
+}
+
+pub fn state() -> Value {
+    // "Volume: 0.45 [MUTED]"
+    let sound = run::text("wpctl", &["get-volume", "@DEFAULT_AUDIO_SINK@"]).and_then(|text| {
+        let volume: f32 = text.split_whitespace().nth(1)?.parse().ok()?;
+        Some(json!({ "volume": (volume * 100.0).round().min(100.0), "muted": text.contains("MUTED") }))
+    });
+    let clock = run::text("timedatectl", &["show", "-p", "NTPSynchronized", "-p", "Timezone"]).unwrap_or_default();
+    let field = |key: &str| clock.lines().find_map(|line| line.strip_prefix(key)?.strip_prefix('=')).unwrap_or_default().to_string();
+    json!({ "sound": sound, "brightness": screen().map(|(_, now, max)| (now * 100 + max / 2) / max), "synchronized": field("NTPSynchronized") == "yes", "zone": field("Timezone") })
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "set", rename_all = "kebab-case")]
+pub enum Change {
+    Volume { value: u32 },
+    Mute { value: bool },
+    Brightness { value: u32 },
+    /// "2026-12-26 21:30", by this computer's own time zone.
+    Clock { value: String },
+    Power { value: String },
+}
+
+fn done(result: Result<run::Output, String>, problem: &str) -> Result<(), String> {
+    match result {
+        Ok(out) if out.ok => Ok(()),
+        Ok(out) => Err(format!("{problem} {}", out.errors.trim().lines().last().unwrap_or_default()).trim().into()),
+        Err(e) => Err(e),
+    }
+}
+
+pub fn change(change: Change) -> Result<(), String> {
+    match change {
+        Change::Volume { value } => done(run("wpctl", &["set-volume", "@DEFAULT_AUDIO_SINK@", &format!("{}%", value.min(100))], b"", LIMIT, None), "The volume couldn't be changed."),
+        Change::Mute { value } => done(run("wpctl", &["set-mute", "@DEFAULT_AUDIO_SINK@", if value { "1" } else { "0" }], b"", LIMIT, None), "The sound couldn't be changed."),
+        Change::Brightness { value } => {
+            let (name, _, max) = screen().ok_or("This screen's brightness can't be changed.")?;
+            // Never fully dark: the way back would be hard to see.
+            let value = (max * i64::from(value.clamp(5, 100)) / 100).to_string();
+            done(run("busctl", &["call", "org.freedesktop.login1", "/org/freedesktop/login1/session/auto", "org.freedesktop.login1.Session", "SetBrightness", "ssu", "backlight", &name, &value], b"", LIMIT, None), "The brightness couldn't be changed.")
+        }
+        Change::Clock { value } => {
+            let right = value.len() == 16 && value.bytes().enumerate().all(|(i, b)| match i { 4 | 7 => b == b'-', 10 => b == b' ', 13 => b == b':', _ => b.is_ascii_digit() });
+            if !right {
+                return Err("Enter a date and time.".into());
+            }
+            let wait = Duration::from_secs(180);
+            // The system asks for the password. Afterwards the clock follows the internet again.
+            done(run("timedatectl", &["set-ntp", "false"], b"", wait, None), "The clock couldn't be set.")?;
+            let set = done(run("timedatectl", &["set-time", &format!("{value}:00")], b"", wait, None), "The clock couldn't be set.");
+            let _ = run("timedatectl", &["set-ntp", "true"], b"", wait, None);
+            set
+        }
+        Change::Power { value } => match value.as_str() {
+            "sleep" => done(run("systemctl", &["suspend"], b"", LIMIT, None), "It couldn't go to sleep."),
+            "restart" => done(run("systemctl", &["reboot"], b"", LIMIT, None), "It couldn't restart."),
+            "off" => done(run("systemctl", &["poweroff"], b"", LIMIT, None), "It couldn't shut down."),
+            "leave" => done(run("openbox", &["--exit"], b"", LIMIT, None), "The session couldn't be ended."),
+            _ => Err("Unknown.".into()),
+        },
+    }
+}
+
+#[derive(Deserialize)]
+pub struct Join {
+    name: String,
+    security: String,
+    #[serde(default)]
+    password: String,
+}
+
+/// The kind of protection as NetworkManager names it, or none for an open network.
+fn protection(security: &str) -> Result<Option<&'static str>, String> {
+    let has = |word: &str| security.split_whitespace().any(|part| part.starts_with(word));
+    if security.is_empty() { Ok(None) }
+    else if has("802.1X") { Err("This network needs a user name. Use the network symbol in the bar for it.".into()) }
+    else if has("WPA2") || has("WPA1") { Ok(Some("wpa-psk")) }
+    else if has("WPA3") { Ok(Some("sae")) }
+    else { Err("This network's protection is outdated and unsafe. Use the network symbol in the bar if you must.".into()) }
+}
+
+/// The password goes in through a pipe, so it never shows up in the list of programs, and
+/// isn't logged. NetworkManager keeps it where only the system can read it.
+pub fn join(join: &Join) -> Result<(), String> {
+    if join.name.is_empty() || join.name.len() > 32 {
+        return Err("This network's name can't be used.".into());
+    }
+    let known = run::text("nmcli", &["-t", "-f", "NAME,TYPE", "connection", "show"]).unwrap_or_default().lines().any(|line| *line == format!("{}:802-11-wireless", join.name.replace('\\', "\\\\").replace(':', "\\:")));
+    let kind = protection(&join.security)?;
+    let fresh = !known || !join.password.is_empty();
+    if fresh {
+        if kind.is_some() && !(8..=63).contains(&join.password.len()) {
+            return Err("The password has 8 to 63 characters.".into());
+        }
+        if join.password.contains(['\n', '\r']) {
+            return Err("The password contains a character that can't be used.".into());
+        }
+        if known {
+            let _ = run("nmcli", &["connection", "delete", "id", &join.name], b"", LIMIT, None);
+        }
+        let mut arguments = vec!["connection", "add", "type", "wifi", "con-name", &join.name, "ssid", &join.name];
+        arguments.extend(kind.iter().flat_map(|kind| ["wifi-sec.key-mgmt", kind]));
+        done(run("nmcli", &arguments, b"", LIMIT, None), "The network couldn't be saved.")?;
+        if kind.is_some() {
+            let secret = format!("set wifi-sec.psk {}\nsave persistent\nquit\n", join.password);
+            if let Err(e) = done(run("nmcli", &["connection", "edit", "id", &join.name], secret.as_bytes(), LIMIT, None), "The password couldn't be saved.") {
+                let _ = run("nmcli", &["connection", "delete", "id", &join.name], b"", LIMIT, None);
+                return Err(e);
+            }
+        }
+    }
+    let up = run("nmcli", &["--wait", "35", "connection", "up", "id", &join.name], b"", LIMIT, None)?;
+    if up.ok {
+        return Ok(());
+    }
+    if fresh {
+        // A wrong password isn't kept, or it would be tried again and again.
+        let _ = run("nmcli", &["connection", "delete", "id", &join.name], b"", LIMIT, None);
+    }
+    Err(if up.errors.contains("Secrets were required") || up.errors.contains("secrets") { "The password isn't right.".into() } else { format!("It didn't connect. {}", up.errors.trim().lines().last().unwrap_or_default()) })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chooses_the_protection() {
+        assert_eq!(protection(""), Ok(None));
+        assert_eq!(protection("WPA1 WPA2"), Ok(Some("wpa-psk")));
+        assert_eq!(protection("WPA2 WPA3"), Ok(Some("wpa-psk")));
+        assert_eq!(protection("WPA3"), Ok(Some("sae")));
+        assert!(protection("WEP").is_err() && protection("WPA2 802.1X").is_err());
+    }
+    #[test]
+    fn refuses_a_clock_that_isnt_one() {
+        for bad in ["", "tomorrow", "2026-12-26 21:3", "2026-12-26 21:30; reboot"] {
+            assert!(change(Change::Clock { value: bad.into() }).is_err(), "{bad}");
+        }
+    }
+}

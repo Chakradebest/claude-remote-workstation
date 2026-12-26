@@ -5,8 +5,9 @@ import type { Settings } from "../../src/core/model";
 import { Button, Confirm, Dialog, Empty, Field, IconButton, PageHeader, Segmented, useErrors } from "../../src/ui";
 import { bytes, duration } from "../../src/ui/format";
 import { Problem, get, post, type Assessment, type Device, type Finding, type Hardware, type Health, type Network, type Notice, type Overview, type RecordInfo, type WifiNetwork } from "./api";
+import { ControlSection, JoinDialog } from "./controls";
 import type { Go } from "./main";
-import { At, Findings, History, NAMES, Notices, Runner, SaveReport, Scoped, useAnswer, useCheck, usable } from "./parts";
+import { At, Findings, History, NAMES, Notices, Runner, SaveReport, Scoped, useAnswer, useCheck, usable, useWork } from "./parts";
 
 function Graph({ values, label }: { values: number[]; label: string }) {
   const points = values.map((value, i) => `${(i / 59) * 300},${58 - value * 0.56}`);
@@ -146,10 +147,14 @@ const RATINGS: Record<WifiNetwork["rating"], [string, string]> = { open: ["bad",
 
 export function WifiPage() {
   const { record, records, pick, id } = useCheck<{ networks: WifiNetwork[]; advice: Notice[] }>("wifi");
+  const { start } = useWork();
+  const [joining, setJoining] = useState<WifiNetwork | null>(null);
+  const [joined, setJoined] = useState("");
   return (
     <>
       <PageHeader title="Wi-Fi" />
-      <p>Lists networks nearby and what they announce about themselves. It only listens.</p>
+      <p>Lists networks nearby and what they announce about themselves. It only listens, unless you join one.</p>
+      {joined && <p className="status" data-tone="good" role="status">Connected to {joined}</p>}
       <Runner kind="wifi" label="Look for networks" />
       <History records={records} id={id} pick={pick} />
       {record && (
@@ -157,18 +162,20 @@ export function WifiPage() {
           <Notices items={record.data.advice} />
           <Channels networks={record.data.networks} />
           <table className="grid-table">
-            <thead><tr><th>Network</th><th>Signal</th><th>Channel</th><th>Protection</th></tr></thead>
+            <thead><tr><th>Network</th><th>Signal</th><th>Channel</th><th>Protection</th><th><span className="hidden">Actions</span></th></tr></thead>
             <tbody>{record.data.networks.map((network) => (
               <tr key={network.address + network.channel}>
                 <td>{network.name || "Hidden name"}{network.connected && " (connected)"}<small>{network.address}, {network.rate}</small></td>
                 <td><meter min={0} max={100} value={network.signal} aria-label={`Signal ${network.signal}%`} /><small>{network.signal}%</small></td>
                 <td>{network.channel}<small>{network.frequency > 5900 ? "6" : network.frequency > 3000 ? "5" : "2.4"} GHz</small></td>
                 <td><span className="status" data-tone={RATINGS[network.rating][0]}>{RATINGS[network.rating][1]}</span><small>{network.security || "None"}</small></td>
+                <td className="row-actions">{network.name && !network.connected && <Button aria-label={`Join ${network.name}`} onClick={() => setJoining(network)}>Join</Button>}</td>
               </tr>
             ))}</tbody>
           </table>
         </>
       )}
+      {joining && <JoinDialog network={joining} onClose={() => setJoining(null)} onDone={() => { setJoined(joining.name); void start("wifi").catch(() => {}); }} />}
     </>
   );
 }
@@ -377,12 +384,13 @@ export function SettingsPage({ settings, set }: { settings: Settings; set: (chan
           <div className="setting"><span>Mode</span><Segmented label="Mode" value={settings.mode} onChange={(mode) => set({ mode })} options={[{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} /></div>
           <div className="setting"><span>Theme</span><fieldset className="swatches"><legend className="hidden">Theme</legend>{Object.entries(THEMES).map(([id, theme]) => { const colors = colorsOf(id, dark); return <label key={id}><input type="radio" name="theme" checked={settings.theme === id} onChange={() => set({ theme: id })} /><span className="swatch" style={{ background: colors.canvas }}><i style={{ background: colors.surface }} /><i style={{ background: colors.primary }} /></span>{theme.name}</label>; })}</fieldset></div>
         </section>
+        <ControlSection />
         <section>
           <h2>Tools it uses</h2>
           <p>The Multitool uses programs that come with Lubuntu. Without one, that part doesn't work.</p>
           <ul>{data && ([["wifi", "Wi-Fi", "nmcli"], ["bluetooth", "Bluetooth", "bluetoothctl"], ["network", "Network", "ip and ping"], ["website", "Website", "openssl"]] as const).map(([key, name, program]) => <li key={key} className="status" data-tone={data.tools[key] ? "good" : "bad"}>{name}: {program} {data.tools[key] ? "found" : "missing"}</li>)}</ul>
         </section>
-        <section><h2>About</h2><p>Version {data?.version}. It answers only this computer's own browser, needs no internet except for website checks, and closes itself five minutes after its window.</p></section>
+        <section><h2>About</h2><p>Version {data?.version}. It answers only this computer's own browser, needs no internet except for website checks, and closes itself five minutes after its window. As the desktop, it stays open.</p></section>
       </div>
     </>
   );

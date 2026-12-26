@@ -57,3 +57,34 @@ figure { margin: 0 0 20px; }
   .sidebar .busy { display: none; }
   .grid-table th, .grid-table td { padding-right: 10px; }
 }
+
+/* The home screen of the Multitool session. */
+.home-head { display: flex; align-items: flex-start; justify-content: space-between; }
+.home-head h1 { font-size: 1.75rem; line-height: 1.25; }
+.home-head p { color: var(--text-2); }
+.home-status { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 14px 0 0 -8px; }
+.home-status button { padding: 4px 8px; border-radius: var(--radius-control); }
+.home-status button:hover { background: var(--hover); }
+.tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.tools li { margin: 0 -1px -1px 0; border: solid var(--line); border-width: 0 1px 1px 0; }
+.tools button { display: flex; align-items: center; gap: 14px; width: 100%; height: 100%; padding: 14px 16px; transition: background-color var(--instant); }
+.tools button:hover { background: var(--hover); }
+.tools button:focus-visible { outline-offset: -3px; }
+.tools span { flex: 1; min-width: 0; }
+.tools small { display: block; }
+.tools svg:first-child { width: 22px; height: 22px; color: var(--accent); }
+.tools svg:last-child { color: var(--text-2); }
+.apps-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 32px 0 4px; }
+.apps-head h2 { font-size: 1rem; }
+.app-group { margin-top: 14px; }
+.app-group h3 { margin-bottom: 4px; font-size: 0.75rem; color: var(--text-2); }
+.app-group ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); margin: 0 -8px; }
+.app-group button { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; height: 100%; padding: 12px 8px; border-radius: var(--radius-card); text-align: center; transition: background-color var(--instant), transform var(--quick) var(--ease-out); }
+.app-group button:hover { background: var(--hover); }
+.app-group button:active { transform: scale(0.97); }
+.app-group span { line-height: 1.3; overflow-wrap: anywhere; }
+.app-group img { object-fit: contain; }
+.app-letter { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; font-size: 1.125rem; font-weight: 600; color: var(--on-primary); background: var(--primary); }
+.slider { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3rem; align-items: center; gap: 12px; }
+.slider input { padding: 0 !important; border: 0 !important; background: none !important; }
+.slider output { font-variant-numeric: tabular-nums; text-align: right; }
