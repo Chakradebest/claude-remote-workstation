@@ -147,7 +147,7 @@ impl Request {
 }
 
 fn respond(mut stream: &TcpStream, status: &str, kind: &str, extra: &str, body: &[u8]) -> io::Result<()> {
-    let head = format!("HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: {POLICY}\r\nConnection: close\r\n{extra}\r\n", body.len());
+    let head = format!("HTTP/1.1 {status}\r\nContent-Type: {kind}\r\nContent-Length: {}{}\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nContent-Security-Policy: {POLICY}\r\nConnection: close\r\n{extra}\r\n", body.len(), if extra.contains("Cache-Control") { "" } else { "\r\nCache-Control: no-store" });
     stream.write_all(head.as_bytes())?;
     stream.write_all(body)
 }
@@ -199,7 +199,7 @@ impl Tool {
         {
             // Pictures come from this computer's own icon folders. As images, they can't run anything.
             return match apps::icon(&unescape(id)) {
-                Some((kind, bytes)) => respond(&stream, "200 OK", kind, "", &bytes),
+                Some((kind, bytes)) => respond(&stream, "200 OK", kind, "Cache-Control: private, max-age=86400\r\n", &bytes),
                 None => respond(&stream, "404 Not Found", "text/plain", "", b""),
             };
         }
@@ -225,7 +225,7 @@ impl Tool {
             ("GET", ["hardware"]) => Ok(json!({ "devices": self.devices(), "abilities": hardware::abilities() })),
             ("GET", ["network"]) => Ok(json!({ "interfaces": net::interfaces(), "gateways": net::gateways(), "nameServers": net::name_servers() })),
             ("GET", ["bluetooth"]) => Ok(bluetooth::adapter()),
-            ("GET", ["apps"]) => Ok(json!(apps::list())),
+            ("GET", ["apps"]) => Ok(json!({ "apps": apps::list(), "brave": apps::can_get_brave() })),
             ("POST", ["apps", "start"]) => {
                 #[derive(Deserialize)]
                 struct Start {

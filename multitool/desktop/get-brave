@@ -1,0 +1,18 @@
+#!/bin/bash
+# Installs the Brave browser from Brave's own package source, as brave.com/linux describes.
+# It then updates together with the rest of the system.
+finish() { echo; read -r -p "  Press Enter to close. "; exit "$1"; }
+stop() { echo; echo "  $1"; finish 1; }
+from=https://brave-browser-apt-release.s3.brave.com
+echo; echo "  Install the Brave browser"; echo
+if [ "$(timedatectl show -p NTPSynchronized --value)" != yes ]; then echo "  This computer's clock hasn't been checked with the internet yet: $(date)"; echo "  If that is wrong, set it in Settings first, or the download is refused."; echo; fi
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
+fetch() { if command -v curl >/dev/null; then curl -fsSL --max-time 60 -o "$2" "$1"; elif command -v wget >/dev/null; then wget -qT 60 -O "$2" "$1"; else python3 -c 'import sys,urllib.request as u; open(sys.argv[2],"wb").write(u.urlopen(sys.argv[1],timeout=60).read())' "$1" "$2"; fi; }
+fetch $from/brave-browser-archive-keyring.gpg "$work/key" && fetch $from/brave-browser.sources "$work/sources" || stop "Brave's site can't be reached. Join a Wi-Fi network first, and check the clock."
+grep -q "$from" "$work/sources" && [ -s "$work/key" ] || stop "What came back isn't what was expected. Nothing was installed."
+echo "  This adds Brave's package source and downloads about 130 MB. Type your password if asked."; echo
+sudo install -m 644 "$work/key" /usr/share/keyrings/brave-browser-archive-keyring.gpg && sudo install -m 644 "$work/sources" /etc/apt/sources.list.d/brave-browser.sources || stop "Nothing was installed."
+sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/brave-browser.sources -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 && sudo apt-get install -y brave-browser || stop "It couldn't be installed. See the messages above."
+xdg-settings set default-web-browser brave-browser.desktop 2>/dev/null
+echo; echo "  Brave is installed. It appears on the home screen within a few seconds."
+finish 0

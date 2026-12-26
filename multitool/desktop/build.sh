@@ -16,6 +16,7 @@ echo "$version" > "$root/$share/version"; chmod 644 "$root/$share/version"
 for file in "$here"/theme/*; do put 644 "$file" usr/share/lxqt/themes/multitool/"$(basename "$file")"; done
 for file in "$here"/openbox/*; do put 644 "$file" usr/share/themes/Multitool/openbox-3/"$(basename "$file")"; done
 put 644 "$tool/../LICENSE" usr/share/doc/multitool-os/copyright
+put 755 "$here/get-brave" $share/get-brave
 put 755 "$here/postinst" DEBIAN/postinst; put 755 "$here/postrm" DEBIAN/postrm
 cat > "$root/DEBIAN/control" <<CONTROL
 Package: multitool-os

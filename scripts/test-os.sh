@@ -20,8 +20,8 @@ shot home 9
 xdotool getwindowgeometry "$(xdotool search --onlyvisible --class '^multitool$' | tail -1)"
 key=$(cat "$XDG_RUNTIME_DIR/multitool.key"); at=http://127.0.0.1:47810
 post() { curl -s -b "multitool=$key" -H 'Content-Type: application/json' -d "$2" $at/api/$1; }
-curl -s -b "multitool=$key" $at/api/apps > /tmp/apps.json; python3 -c 'import json; a=json.load(open("/tmp/apps.json")); print("    applications:", len(a), sorted({x["group"] for x in a}))'
-icons=0; for id in $(python3 -c 'import json; [print(x["id"]) for x in json.load(open("/tmp/apps.json"))]'); do [ "$(curl -s -o /dev/null -w '%{http_code}' -b "multitool=$key" "$at/icon/$id")" = 200 ] && icons=$((icons+1)); done; echo "    with a picture: $icons"
+curl -s -b "multitool=$key" $at/api/apps > /tmp/apps.json; python3 -c 'import json; a=json.load(open("/tmp/apps.json"))["apps"]; print("    applications:", len(a), sorted({x["group"] for x in a}))'
+began=$(date +%s%N); icons=0; for id in $(python3 -c 'import json; [print(x["id"]) for x in json.load(open("/tmp/apps.json"))["apps"]]'); do [ "$(curl -s -o /dev/null -w '%{http_code}' -b "multitool=$key" "$at/icon/$id")" = 200 ] && icons=$((icons+1)); done; echo "    with a picture: $icons, all in $((($(date +%s%N)-began)/1000000)) ms"
 post apps/start '{"id":"qterminal"}'; wait_for 30 xdotool search --onlyvisible --class qterminal && ok "starts an application" || miss "starting an application"
 shot terminal 2
 post apps/start '{"id":"pcmanfm-qt"}'; shot files 4
@@ -35,10 +35,15 @@ if systemctl is-active --quiet NetworkManager; then
   [ "$(sudo nmcli -s -g 802-11-wireless-security.psk connection show probe)" = "secret-pass phrase" ] && ok "a Wi-Fi password goes in through a pipe, with spaces" || miss "Wi-Fi password: $(sudo nmcli -s -g 802-11-wireless-security.psk connection show probe)"
   sudo nmcli connection delete probe >/dev/null
 fi
+# Brave, from its maker's own package source.
+curl -s -b "multitool=$key" $at/api/apps | grep -q '"brave":true' && ok "offers Brave" || miss "offering Brave"
+echo | bash /usr/share/multitool-os/get-brave >/tmp/brave.txt 2>&1; command -v brave-browser >/dev/null && ok "installs Brave" || { miss "Brave"; tail -8 /tmp/brave.txt; }
+curl -s -b "multitool=$key" $at/api/apps | grep -q '"brave":false' && ok "shows Brave instead of offering it" || miss "showing Brave"
+shot home-brave 11
 # Every page, clicked in the real window.
 y=39; for page in home dashboard hardware wifi bluetooth network inventory website assessments reports; do xdotool mousemove 90 $y click 1; shot "page-$page" 1.5; y=$((y+38)); done
 xdotool mousemove 90 688 click 1; shot page-settings 1.5
-echo "    memory in use: $(free -m | awk '/^Mem/{print $3}') MB; the Multitool: $(ps -o rss= -C multitool | awk '{s+=$1} END {print s/1024}') MB; its window: $(ps -eo rss,args | awk '/firefox/ && !/awk/ {s+=$1} END {print s/1024}') MB"
+echo "    memory in use: $(free -m | awk '/^Mem/{print $3}') MB; the Multitool: $(ps -o rss= -C multitool | awk '{s+=$1} END {print s/1024}') MB; its window: $(own=0; for p in $(pgrep -f firefox); do own=$((own + $(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup 2>/dev/null || echo 0))); done; echo $((own/1024))) MB in $(pgrep -fc firefox) processes"
 post control '{"set":"power","value":"leave"}'; wait_for 20 sh -c "! kill -0 $session" && ok "logging out ends the session" || miss "logging out"
 sleep 1; pgrep -x multitool >/dev/null && miss "the Multitool is still running" || ok "nothing keeps running afterwards"
 grep -vE '^$' "$XDG_RUNTIME_DIR/multitool-session.log" | sort | uniq -c | sort -rn | head -12

@@ -6,6 +6,11 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
+use std::sync::Mutex;
+use std::time::SystemTime;
+
+/// Installs Brave from its maker's own package source. Part of the Multitool OS package.
+const GET_BRAVE: &str = "/usr/share/multitool-os/get-brave";
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct App {
@@ -73,7 +78,28 @@ fn parse(id: &str, text: &str) -> Option<App> {
     (!command.is_empty()).then(|| App { id: id.into(), name: get("Name").unwrap_or(id).into(), about: get("Comment").or_else(|| get("GenericName")).unwrap_or_default().into(), group, command, terminal: yes("Terminal"), icon: get("Icon").unwrap_or_default().into() })
 }
 
+/// Reading the list again for every icon is slow on an old processor, so it happens only when
+/// one of the folders has changed.
+type Seen = (Vec<Option<SystemTime>>, Vec<App>);
+static LAST: Mutex<Option<Seen>> = Mutex::new(None);
+
 pub fn list() -> Vec<App> {
+    let now: Vec<_> = places().iter().map(|folder| fs::metadata(folder).and_then(|data| data.modified()).ok()).collect();
+    let mut last = LAST.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some((_, apps)) = last.as_ref().filter(|(before, _)| *before == now) {
+        return apps.clone();
+    }
+    let apps = read_all();
+    *last = Some((now, apps.clone()));
+    apps
+}
+
+/// Whether Brave could be added here.
+pub fn can_get_brave() -> bool {
+    Path::new(GET_BRAVE).is_file() && !list().iter().any(|app| app.id.starts_with("brave-browser") || app.id == "com.brave.Browser" || app.id == "brave_brave")
+}
+
+fn read_all() -> Vec<App> {
     let mut seen = std::collections::HashSet::new();
     let mut all: Vec<App> = places().iter().flat_map(folders).filter_map(|path| {
         let id = name(&path).strip_suffix(".desktop")?.to_string();
@@ -88,6 +114,9 @@ pub fn list() -> Vec<App> {
 }
 
 pub fn start(id: &str) -> Result<(), String> {
+    if id == "get-brave" && can_get_brave() {
+        return spawn("qterminal", &["-e".into(), GET_BRAVE.into()]).map_err(|e| e.to_string());
+    }
     let app = list().into_iter().find(|app| app.id == id).ok_or("This application isn't installed any more.")?;
     let mut words = app.command;
     if app.terminal {
