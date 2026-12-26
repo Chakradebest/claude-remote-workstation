@@ -106,3 +106,15 @@ figure { margin: 0 0 20px; }
 .help-group details .button, .help-group details .hint { margin: 4px 0 12px 4px; }
 .page > .segmented { margin: 4px 0 8px; }
 .password .secret { display: inline; padding: 4px 8px; margin-right: 8px; border-radius: var(--radius-control); background: var(--pressed); font-size: 0.875rem; user-select: all; }
+
+/* Only opacity and position move, which old graphics can do without drawing again. */
+@media (prefers-reduced-motion: no-preference) {
+  .appear { animation: appear 160ms var(--ease-out); }
+  @keyframes appear { from { opacity: 0; transform: translateY(6px); } }
+  .sidebar button, .tools button, .pinned button { transition: background-color var(--quick), transform var(--quick) var(--ease-out); }
+  .tools button:active, .pinned button:active { transform: scale(0.985); }
+  .help-group details[open] > :not(summary) { animation: appear 160ms var(--ease-out); }
+}
+/* Applications further down are drawn only when they come into view. */
+.app-group { content-visibility: auto; contain-intrinsic-size: auto 130px; }
+main { scroll-behavior: auto; overscroll-behavior: contain; }

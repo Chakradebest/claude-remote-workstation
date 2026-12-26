@@ -11,7 +11,7 @@ import { HelpPage } from "./help";
 import { HomePage } from "./home";
 import { SavedPage } from "./saved";
 import { AssessmentsPage, BluetoothPage, DashboardPage, HardwarePage, InventoryPage, NetworkPage, ReportsPage, SettingsPage, WebsitePage, WifiPage } from "./pages";
-import { WorkProvider, useWork } from "./parts";
+import { WorkProvider, prepare, useWork } from "./parts";
 
 const PAGES = [
   { id: "home", label: "Home", icon: House },
@@ -55,7 +55,7 @@ function App() {
       <nav className="sidebar pane" aria-label="Main"><ul>
         {PAGES.filter((item) => desktop || item.id !== "home").map(({ id, label, icon: Icon }) => <li key={id}><button type="button" aria-current={page === id ? "page" : undefined} title={label} onClick={() => go(id)}><Icon aria-hidden /><span>{label}</span>{job?.state === "running" && job.kind === id && <i className="busy" aria-label="Running" />}</button></li>)}
       </ul></nav>
-      <main ref={main}><div className="page">
+      <main ref={main}><div className="page appear" key={page}>
         {page === "home" && <HomePage go={go} />}
         {page === "dashboard" && <DashboardPage go={go} />}
         {page === "hardware" && <HardwarePage />}
@@ -74,4 +74,5 @@ function App() {
   );
 }
 
+prepare("overview", "hardware", "network", "records", "apps", "assessments", "bluetooth", "control", "wifi/saved");
 createRoot(document.getElementById("root")!).render(<WorkProvider><App /></WorkProvider>);

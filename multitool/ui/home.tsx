@@ -54,8 +54,9 @@ export function HomePage({ go }: { go: Go }) {
   const shown = (apps.data?.apps ?? []).filter((app) => words.every((word) => `${app.name} ${app.about} ${app.group}`.toLowerCase().includes(word)));
   const groups = [...new Set(shown.map((app) => app.group))].sort((a, b) => Number(a === "Settings") - Number(b === "Settings") || a.localeCompare(b));
   // The browser first: Brave if it is here, otherwise the one that is.
-  const pick = (...ids: string[]) => ids.map((id) => apps.data?.apps.find((app) => app.id.startsWith(id))).find(Boolean);
-  const pinned = [pick("brave", "com.brave"), pick("firefox"), pick("pcmanfm-qt"), pick("qterminal")].filter((app): app is App => Boolean(app));
+  const pick = (...ids: string[]) => ids.map((id) => apps.data?.apps.find((app) => app.id === id) ?? apps.data?.apps.find((app) => app.id.startsWith(id))).find(Boolean);
+  const named = (app: App | undefined, name: string) => app && { ...app, name };
+  const pinned = [pick("brave", "com.brave"), pick("firefox"), named(pick("pcmanfm-qt"), "Files"), named(pick("qterminal"), "Terminal")].filter((app): app is App => Boolean(app));
   const router = pick("routerdeck", "RouterDeck");
   const canGetRouter = apps.data?.offers.includes("routerdeck");
   const hour = now.getHours();

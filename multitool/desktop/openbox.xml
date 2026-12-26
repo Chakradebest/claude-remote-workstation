@@ -48,6 +48,7 @@
   </mouse>
   <menu><hideDelay>200</hideDelay><middle>no</middle></menu>
   <applications>
+    <application class="pcmanfm-qt" type="normal"><position force="no"><x>center</x><y>center</y></position></application>
     <!-- The Multitool's own window is the desktop: behind all others, without a frame. -->
     <application class="multitool"><decor>no</decor><maximized>yes</maximized><layer>below</layer><skip_taskbar>yes</skip_taskbar><skip_pager>yes</skip_pager><focus>yes</focus></application>
   </applications>

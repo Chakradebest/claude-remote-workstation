@@ -6,14 +6,27 @@ import { get, post, type Assessment, type Finding, type Job, type Kind, type Not
 export const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 export const NAMES: Record<Kind, string> = { wifi: "Wi-Fi survey", bluetooth: "Bluetooth inventory", network: "Connection check", inventory: "Network inventory", website: "Website check" };
 
+/** Answers from before. A page opens with them at once, and refreshes behind them. */
+const known = new Map<string, unknown>();
+export function prepare(...paths: string[]) {
+  for (const path of paths) void get(path).then((data) => known.set(path, data), () => {});
+}
+
 /** Asks once, and again when `again` changes. */
 export function useAnswer<T>(path: string | null, again?: unknown) {
-  const [data, setData] = useState<T | null>(null);
+  const [data, setData] = useState<T | null>(() => (path && (known.get(path) as T)) || null);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
     if (!path) return;
+    if (known.has(path)) setData(known.get(path) as T);
     try {
-      setData(await get<T>(path));
+      const next = await get<T>(path);
+      // The same answer again changes nothing on the screen, so nothing is drawn again.
+      const same = known.has(path) && JSON.stringify(known.get(path)) === JSON.stringify(next);
+      if (!same) {
+        known.set(path, next);
+        setData(next);
+      }
       setError("");
     } catch (problem) {
       setError((problem as Error).message);

@@ -11,14 +11,20 @@ exec >"$log" 2>&1
 # First start, or a newer version: put the settings in place.
 version=$(cat $share/version)
 if [ "$(cat "$XDG_CONFIG_HOME/version" 2>/dev/null)" != "$version" ]; then
-  mkdir -p "$XDG_CONFIG_HOME/lxqt" "$XDG_CONFIG_HOME/qterminal.org"
+  mkdir -p "$XDG_CONFIG_HOME/lxqt" "$XDG_CONFIG_HOME/qterminal.org" "$XDG_CONFIG_HOME/pcmanfm-qt/default" "$XDG_CONFIG_HOME/gtk-3.0"
   cp $share/panel.conf $share/lxqt.conf $share/power.conf "$XDG_CONFIG_HOME/lxqt/"
   cp $share/qterminal.ini "$XDG_CONFIG_HOME/qterminal.org/"
+  cp $share/files.conf "$XDG_CONFIG_HOME/pcmanfm-qt/default/settings.conf"
   # The nicest icons that are here.
   for icons in Papirus-Light Papirus breeze Humanity; do
     if [ -d "/usr/share/icons/$icons" ]; then sed -i "s/^icon_theme=.*/icon_theme=$icons/" "$XDG_CONFIG_HOME/lxqt/lxqt.conf"; break; fi
   done
   [ -e "$XDG_CONFIG_HOME/user-dirs.dirs" ] || cp "$HOME/.config/user-dirs.dirs" "$XDG_CONFIG_HOME/" 2>/dev/null
+  # The side of the file manager: the folders people use, as in other systems.
+  for kind in DOCUMENTS DOWNLOAD PICTURES MUSIC VIDEOS; do
+    folder=$(xdg-user-dir $kind 2>/dev/null)
+    [ -n "$folder" ] && [ "$folder" != "$HOME" ] && mkdir -p "$folder" && echo "file://$(printf %s "$folder" | sed 's/%/%25/g; s/ /%20/g') $(basename "$folder")"
+  done > "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
   echo "$version" > "$XDG_CONFIG_HOME/version"
 fi
 if command -v dbus-update-activation-environment >/dev/null; then dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME; fi
