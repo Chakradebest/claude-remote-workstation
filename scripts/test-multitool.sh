@@ -2,7 +2,7 @@
 # Tests the Multitool on Linux from a temporary folder: its own tests, then the real server.
 set -e
 cd "$(dirname "$0")/../multitool/target/x86_64-unknown-linux-musl"
-work=$(mktemp -d); server=; trap 'kill $server 2>/dev/null; rm -rf "$work"' EXIT
+work=$(mktemp -d); server=; trap 'kill $server 2>/dev/null || true; rm -rf "$work"' EXIT
 unit=$(ls -t debug/build/multitool/*/out/multitool-* | grep -vE '\.(d|pdb)$' | head -1)
 cp "$unit" "$work/unit"; cp release/multitool "$work/multitool"; chmod +x "$work"/*; cd "$work"
 ./unit 2>&1 | grep -vE '^test .* ok$|^$'
