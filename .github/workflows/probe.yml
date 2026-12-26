@@ -1,0 +1,18 @@
+name: Probe
+on: { push: { branches: [multitool-os], paths: [.github/workflows/probe.yml] } }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq --no-install-recommends lubuntu-desktop >/tmp/i.txt 2>&1 || tail -5 /tmp/i.txt
+          for p in openbox lxqt-panel lxqt-session lxqt-policykit-agent lxqt-notificationd lxqt-powermanagement nm-tray nm-applet pcmanfm-qt qterminal lxqt-config feh xsetroot xset setxkbmap wpctl pactl brightnessctl picom sddm lxqt-lockscreen xdg-screensaver firefox screengrab obconf-qt lxqt-sudo qt6ct wlopm pipewire discover plasma-discover update-manager lubuntu-update-notifier; do command -v $p >/dev/null && echo "yes $p" || echo "no  $p"; done
+          echo "== sessions"; cat /usr/share/xsessions/Lubuntu.desktop; cat /usr/bin/startlxqt | head -60
+          echo "== panel"; find /etc/xdg /usr/share -name panel.conf 2>/dev/null | while read f; do echo "## $f"; cat "$f"; done
+          echo "== session conf"; find /etc/xdg /usr/share -path '*lxqt*' -name '*.conf' 2>/dev/null; cat /etc/xdg/xdg-Lubuntu/lxqt/{session,lxqt}.conf 2>/dev/null
+          echo "== autostart"; ls /etc/xdg/autostart; ls /etc/xdg/xdg-Lubuntu/autostart 2>/dev/null
+          echo "== themes"; ls /usr/share/lxqt/themes /usr/share/themes /usr/share/icons /usr/share/sddm/themes /usr/share/lxqt/panel; ls /usr/share/lxqt/themes/*/ | head -40
+          echo "== sddm"; cat /etc/sddm.conf /etc/sddm.conf.d/* /usr/lib/sddm/sddm.conf.d/* 2>/dev/null
+          echo "== fonts"; fc-list : family | sort -u | grep -iE 'ubuntu|inter|noto sans$|dejavu' | head; ls /usr/share/openbox-3 2>/dev/null; ls /etc/xdg/openbox /etc/xdg/xdg-Lubuntu/openbox 2>/dev/null
