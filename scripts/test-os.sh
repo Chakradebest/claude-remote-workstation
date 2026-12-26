@@ -33,15 +33,21 @@ if systemctl is-active --quiet NetworkManager; then
   sudo nmcli connection add type wifi con-name probe ssid probe wifi-sec.key-mgmt wpa-psk >/dev/null
   printf 'set wifi-sec.psk secret-pass phrase\nsave persistent\nquit\n' | sudo nmcli connection edit id probe >/dev/null
   [ "$(sudo nmcli -s -g 802-11-wireless-security.psk connection show probe)" = "secret-pass phrase" ] && ok "a Wi-Fi password goes in through a pipe, with spaces" || miss "Wi-Fi password: $(sudo nmcli -s -g 802-11-wireless-security.psk connection show probe)"
+  for band in a bg ''; do sudo nmcli connection modify probe 802-11-wireless.band "$band" || miss "band $band"; [ "$(sudo nmcli -g 802-11-wireless.band connection show probe)" = "$band" ] || miss "band $band wasn't kept"; done; ok "the band can be set to 5 GHz, 2.4 GHz and automatic"
   sudo nmcli connection delete probe >/dev/null
 fi
-# Brave, from its maker's own package source.
-curl -s -b "multitool=$key" $at/api/apps | grep -q '"brave":true' && ok "offers Brave" || miss "offering Brave"
-echo | bash /usr/share/multitool-os/get-brave >/tmp/brave.txt 2>&1; command -v brave-browser >/dev/null && ok "installs Brave" || { miss "Brave"; tail -8 /tmp/brave.txt; }
-curl -s -b "multitool=$key" $at/api/apps | grep -q '"brave":false' && ok "shows Brave instead of offering it" || miss "showing Brave"
-shot home-brave 11
+# Brave and RouterDeck, each from its maker's own source.
+offers() { curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)["offers"]))'; }
+[ "$(offers)" = "brave routerdeck" ] && ok "offers Brave and RouterDeck" || miss "offers: $(offers)"
+get=/usr/share/multitool-os/get-app
+head -c 100000 /dev/urandom > "$HOME/RouterDeck-1.0.0-linux.deb"; echo | bash $get routerdeck 2>&1 | grep -q "isn't the expected one" && ok "refuses a wrong RouterDeck file" || miss "a wrong file"; rm "$HOME/RouterDeck-1.0.0-linux.deb"
+echo | bash $get brave >/tmp/brave.txt 2>&1; command -v brave-browser >/dev/null && ok "installs Brave" || { miss "Brave"; tail -8 /tmp/brave.txt; }
+echo | bash $get routerdeck >/tmp/routerdeck.txt 2>&1; [ -z "$(offers)" ] && ok "installs RouterDeck" || { miss "RouterDeck"; tail -12 /tmp/routerdeck.txt; ls /usr/share/applications | grep -i router; }
+router=$(curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys; print(next((a["id"] for a in json.load(sys.stdin)["apps"] if "router" in a["id"].lower()), ""))')
+post apps/start "{\"id\":\"$router\"}"; echo; wait_for 60 xdotool search --onlyvisible --name RouterDeck && ok "RouterDeck opens ($router)" || miss "opening RouterDeck"
+shot routerdeck 8; pkill -f -i routerdeck; sleep 1; multitool home; shot home-complete 11
 # Every page, clicked in the real window.
-y=39; for page in home dashboard hardware wifi bluetooth network inventory website assessments reports; do xdotool mousemove 90 $y click 1; shot "page-$page" 1.5; y=$((y+38)); done
+y=39; for page in home dashboard hardware wifi bluetooth network inventory website assessments reports help; do xdotool mousemove 90 $y click 1; shot "page-$page" 1.5; y=$((y+38)); done
 xdotool mousemove 90 688 click 1; shot page-settings 1.5
 echo "    memory in use: $(free -m | awk '/^Mem/{print $3}') MB; the Multitool: $(ps -o rss= -C multitool | awk '{s+=$1} END {print s/1024}') MB; its window: $(own=0; for p in $(pgrep -f firefox); do own=$((own + $(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup 2>/dev/null || echo 0))); done; echo $((own/1024))) MB in $(pgrep -fc firefox) processes"
 post control '{"set":"power","value":"leave"}'; wait_for 20 sh -c "! kill -0 $session" && ok "logging out ends the session" || miss "logging out"

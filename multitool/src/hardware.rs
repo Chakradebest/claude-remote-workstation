@@ -277,6 +277,13 @@ pub struct Ability {
     pub detail: String,
 }
 
+/// 2.4 GHz, 5 GHz and the Wi-Fi generation, from what `iw phy` prints.
+fn radio_facts(text: &str) -> (bool, bool, u8) {
+    let channel = |from: f32, to: f32| text.lines().filter(|line| !line.contains("disabled")).filter_map(|line| line.trim().strip_prefix("* ")?.split_once(" MHz")?.0.parse::<f32>().ok()).any(|mhz| (from..to).contains(&mhz));
+    let generation = if text.contains("EHT ") { 7 } else if text.contains("HE Iftypes") || text.contains("HE PHY") { 6 } else if text.contains("VHT Capabilities") { 5 } else { 4 };
+    (channel(2400.0, 2500.0), channel(5000.0, 5900.0), generation)
+}
+
 /// What this hardware can and can't do, stated plainly.
 pub fn abilities() -> Vec<Ability> {
     let ability = |name, yes: Option<bool>, detail: String| Ability { name, state: match yes { Some(true) => "yes", Some(false) => "no", None => "unknown" }, detail };
@@ -284,12 +291,16 @@ pub fn abilities() -> Vec<Ability> {
     let wifi = nets.iter().find(|port| port.join("phy80211").exists());
     let ethernet = nets.iter().find(|port| port.join("device").exists() && !port.join("phy80211").exists());
     let radio = wifi.and_then(|port| link(port.join("phy80211"))).and_then(|phy| run::text("iw", &["phy", &phy, "info"]));
+    let bands = radio.as_deref().map(radio_facts);
     let modes = |mode: &str| radio.as_ref().map(|text| text.lines().any(|line| line.trim() == format!("* {mode}")));
     let video: Vec<String> = folders("/sys/class/video4linux").iter().map(|path| read(path.join("name"))).collect();
     let bluetooth = folders("/sys/class/bluetooth");
     let needs_iw = || "iw isn't installed, so this can't be read".to_string();
     vec![
         ability("Wi-Fi", Some(wifi.is_some()), wifi.map(|port| format!("{}, driver {}", name(port), link(port.join("device/driver")).unwrap_or_default())).unwrap_or("No adapter found".into())),
+        ability("2.4 GHz Wi-Fi", if wifi.is_none() { Some(false) } else { bands.map(|b| b.0) }, if radio.is_some() { "Reaches further, but is often crowded".into() } else { needs_iw() }),
+        ability("5 GHz Wi-Fi", if wifi.is_none() { Some(false) } else { bands.map(|b| b.1) }, if radio.is_some() { "Faster and quieter, but reaches less far".into() } else { needs_iw() }),
+        ability("Wi-Fi 5 or newer", if wifi.is_none() { Some(false) } else { bands.map(|b| b.2 >= 5) }, bands.map_or_else(needs_iw, |b| format!("This card is Wi-Fi {}. Only another card could change that", b.2))),
         ability("Wi-Fi monitor mode", if wifi.is_none() { Some(false) } else { modes("monitor") }, if radio.is_some() { "What the driver says. The Multitool doesn't use it".into() } else { needs_iw() }),
         ability("Hosting a Wi-Fi network", if wifi.is_none() { Some(false) } else { modes("AP") }, if radio.is_some() { "What the driver says".into() } else { needs_iw() }),
         ability("Ethernet", Some(ethernet.is_some()), ethernet.map(|port| format!("{}, driver {}", name(port), link(port.join("device/driver")).unwrap_or_default())).unwrap_or("No port found".into())),
@@ -321,6 +332,13 @@ mod tests {
     fn this_computer_can_be_read() {
         let (system, health) = (system(), health());
         assert!(!system.os.is_empty() && system.memory > 0 && health.memory[1] == system.memory && health.disk[1] > 0, "{system:?} {health:?}");
-        assert_eq!(abilities().len(), 8);
+        assert_eq!(abilities().len(), 11);
+    }
+    #[test]
+    fn reads_the_bands_of_the_card() {
+        let ar9462 = "Band 1:\n\t\tHT20/HT40\n\t\t\t* 2412.0 MHz [1] (20.0 dBm)\n\tBand 2:\n\t\t\t* 5180.0 MHz [36] (20.0 dBm)\n";
+        assert_eq!(radio_facts(ar9462), (true, true, 4));
+        assert_eq!(radio_facts("* 2412 MHz [1] (20.0 dBm)\n* 5180 MHz [36] (disabled)\n"), (true, false, 4));
+        assert_eq!(radio_facts("* 5180 MHz [36] (20.0 dBm)\n\t\tVHT Capabilities (0x338):\n").2, 5);
     }
 }

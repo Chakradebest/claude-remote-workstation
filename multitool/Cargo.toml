@@ -1,6 +1,6 @@
 [package]
 name = "multitool"
-version = "0.2.0"
+version = "0.3.0"
 description = "Hardware and network diagnostics for a Lubuntu Chromebook."
 edition = "2024"
 license = "MIT"

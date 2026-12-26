@@ -145,11 +145,16 @@ function Channels({ networks }: { networks: WifiNetwork[] }) {
 }
 const RATINGS: Record<WifiNetwork["rating"], [string, string]> = { open: ["bad", "No password"], broken: ["bad", "Unsafe"], weak: ["part", "Outdated"], good: ["good", "Good"], strong: ["good", "Strong"] };
 
+const bandOf = (network: WifiNetwork) => (network.frequency > 5900 ? "6" : network.frequency > 3000 ? "5" : "2.4");
+
 export function WifiPage() {
   const { record, records, pick, id } = useCheck<{ networks: WifiNetwork[]; advice: Notice[] }>("wifi");
   const { start } = useWork();
   const [joining, setJoining] = useState<WifiNetwork | null>(null);
   const [joined, setJoined] = useState("");
+  const [shown, setShown] = useState("all");
+  const seen = [...new Set((record?.data.networks ?? []).map(bandOf))].sort();
+  const list = (record?.data.networks ?? []).filter((network) => shown === "all" || bandOf(network) === shown);
   return (
     <>
       <PageHeader title="Wi-Fi" />
@@ -160,22 +165,23 @@ export function WifiPage() {
       {record && (
         <>
           <Notices items={record.data.advice} />
-          <Channels networks={record.data.networks} />
+          {shown !== "5" && <Channels networks={record.data.networks} />}
+          {seen.length > 1 && <Segmented label="Band" value={shown} onChange={setShown} options={[{ value: "all", label: "Both bands" }, ...seen.map((item) => ({ value: item, label: `${item} GHz (${record.data.networks.filter((network) => bandOf(network) === item).length})` }))]} />}
           <table className="grid-table">
             <thead><tr><th>Network</th><th>Signal</th><th>Channel</th><th>Protection</th><th><span className="hidden">Actions</span></th></tr></thead>
-            <tbody>{record.data.networks.map((network) => (
+            <tbody>{list.map((network) => (
               <tr key={network.address + network.channel}>
                 <td>{network.name || "Hidden name"}{network.connected && " (connected)"}<small>{network.address}, {network.rate}</small></td>
                 <td><meter min={0} max={100} value={network.signal} aria-label={`Signal ${network.signal}%`} /><small>{network.signal}%</small></td>
-                <td>{network.channel}<small>{network.frequency > 5900 ? "6" : network.frequency > 3000 ? "5" : "2.4"} GHz</small></td>
+                <td>{network.channel}<small>{bandOf(network)} GHz</small></td>
                 <td><span className="status" data-tone={RATINGS[network.rating][0]}>{RATINGS[network.rating][1]}</span><small>{network.security || "None"}</small></td>
-                <td className="row-actions">{network.name && !network.connected && <Button aria-label={`Join ${network.name}`} onClick={() => setJoining(network)}>Join</Button>}</td>
+                <td className="row-actions">{network.name && <Button aria-label={`${network.connected ? "Change" : "Join"} ${network.name}`} onClick={() => setJoining(network)}>{network.connected ? "Change band" : "Join"}</Button>}</td>
               </tr>
             ))}</tbody>
           </table>
         </>
       )}
-      {joining && <JoinDialog network={joining} onClose={() => setJoining(null)} onDone={() => { setJoined(joining.name); void start("wifi").catch(() => {}); }} />}
+      {joining && <JoinDialog network={joining} bands={[...new Set(record!.data.networks.filter((network) => network.name === joining.name).map(bandOf))].sort()} onClose={() => setJoining(null)} onDone={() => { setJoined(joining.name); void start("wifi").catch(() => {}); }} />}
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { Bluetooth, Download, ChevronRight, Cpu, Globe, LogOut, Moon, Network, Power, Radar, RotateCcw, Search, Wifi } from "lucide-react";
+import { Bluetooth, CircleHelp, Download, ChevronRight, Cpu, Globe, LogOut, Moon, Network, Power, Radar, RotateCcw, Router, Search, Wifi } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, Confirm, Menu } from "../../src/ui";
 import { get, post, type Health, type Network as Networks } from "./api";
@@ -35,7 +35,7 @@ function AppIcon({ app }: { app: App }) {
 }
 
 export function HomePage({ go }: { go: Go }) {
-  const apps = useAnswer<{ apps: App[]; brave: boolean }>("apps");
+  const apps = useAnswer<{ apps: App[]; offers: string[] }>("apps");
   const network = useAnswer<Networks>("network");
   const [health, setHealth] = useState<Health | null>(null);
   const [now, setNow] = useState(new Date());
@@ -56,6 +56,8 @@ export function HomePage({ go }: { go: Go }) {
   // The browser first: Brave if it is here, otherwise the one that is.
   const pick = (...ids: string[]) => ids.map((id) => apps.data?.apps.find((app) => app.id.startsWith(id))).find(Boolean);
   const pinned = [pick("brave", "com.brave"), pick("firefox"), pick("pcmanfm-qt"), pick("qterminal")].filter((app): app is App => Boolean(app));
+  const router = pick("routerdeck", "RouterDeck");
+  const canGetRouter = apps.data?.offers.includes("routerdeck");
   const hour = now.getHours();
   const up = network.data?.interfaces.filter((port) => port.up) ?? [];
   const battery = health?.battery;
@@ -75,15 +77,17 @@ export function HomePage({ go }: { go: Go }) {
         {health && health.failed.length > 0 && <li><button type="button" className="status" data-tone="part" onClick={() => go("dashboard")}>{health.failed.length} {health.failed.length === 1 ? "service needs" : "services need"} attention</button></li>}
       </ul>
 
-      {!words.length && (pinned.length > 0 || apps.data?.brave) && (
+      {!words.length && (pinned.length > 0 || apps.data?.offers.includes("brave")) && (
         <ul className="pinned" aria-label="Favorites">
           {pinned.map((app) => <li key={app.id}><button type="button" onClick={() => void start(app)}><AppIcon app={app} /><span>{app.name}</span></button></li>)}
-          {apps.data?.brave && <li><button type="button" onClick={() => void start({ id: "get-brave" })}><Download aria-hidden /><span>Get Brave<small>The browser. Needs internet and your password</small></span></button></li>}
+          {apps.data?.offers.includes("brave") && <li><button type="button" onClick={() => void start({ id: "get-brave" })}><Download aria-hidden /><span>Get Brave<small>The browser. Needs internet and your password</small></span></button></li>}
         </ul>
       )}
       <h2 className="next">Tools</h2>
       <ul className="tools">
         {TOOLS.map(({ page, name, text, icon: Icon }) => <li key={page}><button type="button" onClick={() => go(page)}><Icon aria-hidden /><span><strong>{name}</strong><small>{text}</small></span><ChevronRight aria-hidden /></button></li>)}
+        {(router || canGetRouter) && <li><button type="button" onClick={() => void start({ id: router ? router.id : "get-routerdeck" })}>{router ? <Router aria-hidden /> : <Download aria-hidden />}<span><strong>Routers</strong><small>{router ? "Set up and protect them with RouterDeck" : "Get RouterDeck. Needs internet and your password"}</small></span><ChevronRight aria-hidden /></button></li>}
+        <li><button type="button" onClick={() => go("help")}><CircleHelp aria-hidden /><span><strong>Help</strong><small>How everything works</small></span><ChevronRight aria-hidden /></button></li>
       </ul>
 
       <div className="apps-head">

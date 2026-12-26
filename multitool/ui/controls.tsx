@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Dialog, Field } from "../../src/ui";
+import { Button, Dialog, Field, Segmented } from "../../src/ui";
 import { post, type WifiNetwork } from "./api";
 import { useAnswer } from "./parts";
 
@@ -51,16 +51,17 @@ export function ControlSection() {
   );
 }
 
-export function JoinDialog({ network, onClose, onDone }: { network: WifiNetwork; onClose: () => void; onDone: () => void }) {
+export function JoinDialog({ network, bands, onClose, onDone }: { network: WifiNetwork; bands: string[]; onClose: () => void; onDone: () => void }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [band, setBand] = useState("");
   const open = !network.security;
   const submit = async () => {
     setBusy(true);
     setError("");
     try {
-      await post("wifi/join", { name: network.name, security: network.security, password });
+      await post("wifi/join", { name: network.name, security: network.security, password, band });
       onDone();
       onClose();
     } catch (problem) {
@@ -69,9 +70,14 @@ export function JoinDialog({ network, onClose, onDone }: { network: WifiNetwork;
     }
   };
   return (
-    <Dialog title={`Join ${network.name}`} onClose={onClose} onSubmit={() => void submit()} footer={<><Button onClick={onClose}>Cancel</Button><Button look="primary" type="submit" disabled={busy}>{busy ? "Joining" : "Join"}</Button></>}>
+    <Dialog title={network.connected ? `Change ${network.name}` : `Join ${network.name}`} onClose={onClose} onSubmit={() => void submit()} footer={<><Button onClick={onClose}>Cancel</Button><Button look="primary" type="submit" disabled={busy}>{busy ? "Connecting" : network.connected ? "Connect again" : "Join"}</Button></>}>
       {open ? <><p>This network has no password. Others nearby can read what isn't encrypted.</p>{error && <p className="field-error" role="alert">{error}</p>}</>
         : <Field label="Password" error={error} hint="Leave it empty if this computer already knows the network.">{(props) => <input {...props} type="password" autoFocus autoComplete="off" maxLength={63} value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>}
+      <div className="field">
+        <span className="label">Band</span>
+        <Segmented label="Band" value={band} onChange={setBand} options={[{ value: "", label: "Automatic" }, ...["2.4", "5"].filter((item) => bands.includes(item)).map((item) => ({ value: item, label: `${item} GHz` }))]} />
+        <p className="hint">{bands.length > 1 ? "This network offers both. 5 GHz is faster nearby, 2.4 GHz reaches further." : `This network was only seen at ${bands[0]} GHz here.`}</p>
+      </div>
     </Dialog>
   );
 }

@@ -94,3 +94,14 @@ figure { margin: 0 0 20px; }
 .pinned button:hover { background: var(--raised); border-color: var(--control-line); }
 .pinned svg { width: 28px; height: 28px; margin: 0 6px; color: var(--accent); }
 .pinned small { display: block; font-weight: 400; }
+
+.help-group { max-width: 46rem; }
+.help-group + .help-group { margin-top: 28px; }
+.help-group h2 { margin-bottom: 4px; font-size: 1rem; }
+.help-group details { border-bottom: 1px solid var(--line); }
+.help-group summary { padding: 10px 4px; border-radius: var(--radius-control); font-weight: 600; }
+.help-group summary:hover { background: var(--hover); }
+.help-group ol { padding-left: 24px; list-style: decimal; }
+.help-group ol li { margin-bottom: 6px; padding-left: 4px; }
+.help-group details .button, .help-group details .hint { margin: 4px 0 12px 4px; }
+.page > .segmented { margin: 4px 0 8px; }

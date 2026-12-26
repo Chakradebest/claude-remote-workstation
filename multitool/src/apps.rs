@@ -9,8 +9,11 @@ use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-/// Installs Brave from its maker's own package source. Part of the Multitool OS package.
-const GET_BRAVE: &str = "/usr/share/multitool-os/get-brave";
+/// Installs what the home screen offers. Part of the Multitool OS package.
+const GET_APP: &str = "/usr/share/multitool-os/get-app";
+/// What can be added, and how to tell that it is already here.
+const OFFERS: &[(&str, &[&str])] = &[("brave", &["brave-browser", "com.brave.Browser", "brave_brave"]), ("routerdeck", &["routerdeck", "RouterDeck"])];
+
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct App {
@@ -94,9 +97,13 @@ pub fn list() -> Vec<App> {
     apps
 }
 
-/// Whether Brave could be added here.
-pub fn can_get_brave() -> bool {
-    Path::new(GET_BRAVE).is_file() && !list().iter().any(|app| app.id.starts_with("brave-browser") || app.id == "com.brave.Browser" || app.id == "brave_brave")
+/// Applications that could be added here.
+pub fn offers() -> Vec<&'static str> {
+    if !Path::new(GET_APP).is_file() {
+        return Vec::new();
+    }
+    let here = list();
+    OFFERS.iter().filter(|(_, ids)| !here.iter().any(|app| ids.iter().any(|id| app.id.starts_with(id)))).map(|(name, _)| *name).collect()
 }
 
 fn read_all() -> Vec<App> {
@@ -114,8 +121,8 @@ fn read_all() -> Vec<App> {
 }
 
 pub fn start(id: &str) -> Result<(), String> {
-    if id == "get-brave" && can_get_brave() {
-        return spawn("qterminal", &["-e".into(), GET_BRAVE.into()]).map_err(|e| e.to_string());
+    if let Some(name) = id.strip_prefix("get-").and_then(|name| offers().into_iter().find(|offer| *offer == name)) {
+        return spawn("qterminal", &["-e".into(), format!("{GET_APP} {name}")]).map_err(|e| e.to_string());
     }
     let app = list().into_iter().find(|app| app.id == id).ok_or("This application isn't installed any more.")?;
     let mut words = app.command;

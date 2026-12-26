@@ -1,0 +1,40 @@
+#!/bin/bash
+# Installs an application the home screen offers, from its maker's own source:
+#   get-app brave        as brave.com/linux describes; updates with the rest of the system
+#   get-app routerdeck   from its release on GitHub, or from the same file in the home folder
+routerdeck=1.0.0
+sum=81225fd467f244638dfe43d7e9f7aa3113e6aa01cd1918942182025c7220df60
+finish() { echo; read -r -p "  Press Enter to close. "; exit "$1"; }
+stop() { echo; echo "  $1"; finish 1; }
+fetch() { if command -v curl >/dev/null; then curl -fL $3 --retry 2 -o "$2" "$1"; elif command -v wget >/dev/null; then wget -T 60 -O "$2" "$1"; else python3 -c 'import sys,urllib.request as u; open(sys.argv[2],"wb").write(u.urlopen(sys.argv[1],timeout=60).read())' "$1" "$2"; fi; }
+work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; chmod 755 "$work"
+clock() { if [ "$(timedatectl show -p NTPSynchronized --value)" != yes ]; then echo "  This computer's clock hasn't been checked with the internet yet: $(date)"; echo "  If that is wrong, set it in Settings first, or downloads are refused."; echo; fi; }
+
+brave() {
+  from=https://brave-browser-apt-release.s3.brave.com
+  echo; echo "  Install the Brave browser"; echo; clock
+  fetch $from/brave-browser-archive-keyring.gpg "$work/key" -sS && fetch $from/brave-browser.sources "$work/sources" -sS || stop "Brave's site can't be reached. Join a Wi-Fi network first, and check the clock."
+  grep -q "$from" "$work/sources" && [ -s "$work/key" ] || stop "What came back isn't what was expected. Nothing was installed."
+  echo "  This adds Brave's package source and downloads about 130 MB. Type your password if asked."; echo
+  sudo install -m 644 "$work/key" /usr/share/keyrings/brave-browser-archive-keyring.gpg && sudo install -m 644 "$work/sources" /etc/apt/sources.list.d/brave-browser.sources || stop "Nothing was installed."
+  sudo apt-get update -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/brave-browser.sources -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0 && sudo apt-get install -y brave-browser || stop "It couldn't be installed. See the messages above."
+  xdg-settings set default-web-browser brave-browser.desktop 2>/dev/null
+  echo; echo "  Brave is installed. It appears on the home screen within a few seconds."
+}
+
+routerdeck() {
+  file="RouterDeck-$routerdeck-linux.deb"
+  echo; echo "  Install RouterDeck $routerdeck"; echo
+  for place in "$HOME" "$HOME/Downloads"; do [ -f "$place/$file" ] && cp "$place/$file" "$work/routerdeck.deb" && echo "  Using the file in $place."; done
+  if [ ! -f "$work/routerdeck.deb" ]; then
+    clock; echo "  Downloading 95 MB from GitHub."; echo
+    fetch "https://github.com/Chakradebest/routerdeck/releases/download/v$routerdeck/$file" "$work/routerdeck.deb" -# || stop "GitHub can't be reached. Join a Wi-Fi network first, or send $file to the home folder with the Workstation app."
+  fi
+  [ "$(sha256sum "$work/routerdeck.deb" | cut -d' ' -f1)" = "$sum" ] || stop "The file is damaged or isn't the expected one. Nothing was installed."
+  echo; echo "  The file is genuine. Type your password if asked."; echo
+  sudo apt-get install -y "$work/routerdeck.deb" || stop "It couldn't be installed. See the messages above."
+  echo; echo "  RouterDeck is installed. Open it with Routers on the home screen."
+}
+
+case $1 in brave|routerdeck) "$1" ;; *) stop "Use: get-app brave, or get-app routerdeck" ;; esac
+finish 0

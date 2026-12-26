@@ -82,6 +82,9 @@ pub struct Join {
     security: String,
     #[serde(default)]
     password: String,
+    /// "2.4", "5", or empty for whichever is better at the moment.
+    #[serde(default)]
+    band: String,
 }
 
 /// The kind of protection as NetworkManager names it, or none for an open network.
@@ -102,6 +105,7 @@ pub fn join(join: &Join) -> Result<(), String> {
     }
     let known = run::text("nmcli", &["-t", "-f", "NAME,TYPE", "connection", "show"]).unwrap_or_default().lines().any(|line| *line == format!("{}:802-11-wireless", join.name.replace('\\', "\\\\").replace(':', "\\:")));
     let kind = protection(&join.security)?;
+    let band = match join.band.as_str() { "" => "", "2.4" => "bg", "5" => "a", _ => return Err("Choose 2.4 GHz, 5 GHz or automatic.".into()) };
     let fresh = !known || !join.password.is_empty();
     if fresh {
         if kind.is_some() && !(8..=63).contains(&join.password.len()) {
@@ -124,6 +128,7 @@ pub fn join(join: &Join) -> Result<(), String> {
             }
         }
     }
+    done(run("nmcli", &["connection", "modify", "id", &join.name, "802-11-wireless.band", band], b"", LIMIT, None), "The band couldn't be chosen.")?;
     let up = run("nmcli", &["--wait", "35", "connection", "up", "id", &join.name], b"", LIMIT, None)?;
     if up.ok {
         return Ok(());
@@ -131,6 +136,11 @@ pub fn join(join: &Join) -> Result<(), String> {
     if fresh {
         // A wrong password isn't kept, or it would be tried again and again.
         let _ = run("nmcli", &["connection", "delete", "id", &join.name], b"", LIMIT, None);
+    } else if !band.is_empty() {
+        // A network that worked before shouldn't stay tied to a band that doesn't reach here.
+        let _ = run("nmcli", &["connection", "modify", "id", &join.name, "802-11-wireless.band", ""], b"", LIMIT, None);
+        let _ = run("nmcli", &["--wait", "35", "connection", "up", "id", &join.name], b"", LIMIT, None);
+        return Err(format!("It didn't connect at {} GHz, so it is back to automatic.", join.band));
     }
     Err(if up.errors.contains("Secrets were required") || up.errors.contains("secrets") { "The password isn't right.".into() } else { format!("It didn't connect. {}", up.errors.trim().lines().last().unwrap_or_default()) })
 }

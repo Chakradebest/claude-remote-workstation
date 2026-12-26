@@ -225,7 +225,7 @@ impl Tool {
             ("GET", ["hardware"]) => Ok(json!({ "devices": self.devices(), "abilities": hardware::abilities() })),
             ("GET", ["network"]) => Ok(json!({ "interfaces": net::interfaces(), "gateways": net::gateways(), "nameServers": net::name_servers() })),
             ("GET", ["bluetooth"]) => Ok(bluetooth::adapter()),
-            ("GET", ["apps"]) => Ok(json!({ "apps": apps::list(), "brave": apps::can_get_brave() })),
+            ("GET", ["apps"]) => Ok(json!({ "apps": apps::list(), "offers": apps::offers() })),
             ("POST", ["apps", "start"]) => {
                 #[derive(Deserialize)]
                 struct Start {

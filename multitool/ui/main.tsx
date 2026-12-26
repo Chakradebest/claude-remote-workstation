@@ -1,4 +1,4 @@
-import { Activity, Bluetooth, ClipboardCheck, Cpu, FileText, Globe, House, Network, Radar, Settings as SettingsIcon, Wifi } from "lucide-react";
+import { Activity, Bluetooth, CircleHelp, ClipboardCheck, Cpu, FileText, Globe, House, Network, Radar, Settings as SettingsIcon, Wifi } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyLook } from "../../src/app/themes";
@@ -7,6 +7,7 @@ import "../../src/styles/tokens.css";
 import "../../src/styles/app.css";
 import "./multitool.css";
 import { get, type Overview } from "./api";
+import { HelpPage } from "./help";
 import { HomePage } from "./home";
 import { AssessmentsPage, BluetoothPage, DashboardPage, HardwarePage, InventoryPage, NetworkPage, ReportsPage, SettingsPage, WebsitePage, WifiPage } from "./pages";
 import { WorkProvider, useWork } from "./parts";
@@ -15,7 +16,7 @@ const PAGES = [
   { id: "home", label: "Home", icon: House },
   { id: "dashboard", label: "Dashboard", icon: Activity }, { id: "hardware", label: "Hardware", icon: Cpu }, { id: "wifi", label: "Wi-Fi", icon: Wifi }, { id: "bluetooth", label: "Bluetooth", icon: Bluetooth },
   { id: "network", label: "Network", icon: Network }, { id: "inventory", label: "Discovery", icon: Radar }, { id: "website", label: "Website", icon: Globe },
-  { id: "assessments", label: "Assessments", icon: ClipboardCheck }, { id: "reports", label: "Reports", icon: FileText }, { id: "settings", label: "Settings", icon: SettingsIcon },
+  { id: "assessments", label: "Assessments", icon: ClipboardCheck }, { id: "reports", label: "Reports", icon: FileText }, { id: "help", label: "Help", icon: CircleHelp }, { id: "settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 type Page = (typeof PAGES)[number]["id"];
 export type Go = (page: Page) => void;
@@ -64,6 +65,7 @@ function App() {
         {page === "website" && <WebsitePage go={go} />}
         {page === "assessments" && <AssessmentsPage />}
         {page === "reports" && <ReportsPage />}
+        {page === "help" && <HelpPage go={go} />}
         {page === "settings" && <SettingsPage settings={settings} set={(change) => setSettings({ ...settings, ...change })} />}
       </div></main>
     </>
