@@ -153,7 +153,7 @@ fn find_icon(icon: &str) -> Option<PathBuf> {
         return None;
     }
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share/icons");
-    let sizes = ["scalable", "64x64", "64", "48x48", "48", "128x128", "256x256", "32x32", "32"];
+    let sizes = ["scalable", "64x64", "64", "48x48", "48", "128x128", "256x256", "512x512", "1024x1024", "32x32", "32"];
     for theme in ["Papirus", "breeze", "hicolor", "Humanity", "Adwaita", "gnome"] {
         for root in [home.clone(), "/usr/share/icons".into()] {
             for size in sizes {
