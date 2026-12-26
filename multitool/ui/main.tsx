@@ -1,0 +1,67 @@
+import { Activity, Bluetooth, ClipboardCheck, Cpu, FileText, Globe, Network, Radar, Settings as SettingsIcon, Wifi } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { applyLook } from "../../src/app/themes";
+import { defaultSettings, type Settings } from "../../src/core/model";
+import "../../src/styles/tokens.css";
+import "../../src/styles/app.css";
+import "./multitool.css";
+import { AssessmentsPage, BluetoothPage, DashboardPage, HardwarePage, InventoryPage, NetworkPage, ReportsPage, SettingsPage, WebsitePage, WifiPage } from "./pages";
+import { WorkProvider, useWork } from "./parts";
+
+const PAGES = [
+  { id: "dashboard", label: "Dashboard", icon: Activity }, { id: "hardware", label: "Hardware", icon: Cpu }, { id: "wifi", label: "Wi-Fi", icon: Wifi }, { id: "bluetooth", label: "Bluetooth", icon: Bluetooth },
+  { id: "network", label: "Network", icon: Network }, { id: "inventory", label: "Discovery", icon: Radar }, { id: "website", label: "Website", icon: Globe },
+  { id: "assessments", label: "Assessments", icon: ClipboardCheck }, { id: "reports", label: "Reports", icon: FileText }, { id: "settings", label: "Settings", icon: SettingsIcon },
+] as const;
+type Page = (typeof PAGES)[number]["id"];
+export type Go = (page: Page) => void;
+
+function load(): Settings {
+  try {
+    return { ...defaultSettings(), ...JSON.parse(localStorage.getItem("look") ?? "{}") };
+  } catch {
+    return defaultSettings();
+  }
+}
+
+function App() {
+  const [page, setPage] = useState<Page>("dashboard");
+  const [settings, setSettings] = useState(load);
+  const [dark, setDark] = useState(() => matchMedia("(prefers-color-scheme: dark)").matches);
+  const { job } = useWork();
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const update = () => setDark(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  useLayoutEffect(() => {
+    applyLook(settings, "linux", dark);
+    localStorage.setItem("look", JSON.stringify({ mode: settings.mode, theme: settings.theme }));
+  }, [settings, dark]);
+  useEffect(() => void main.current?.scrollTo(0, 0), [page]);
+  const go: Go = setPage;
+  return (
+    <>
+      <nav className="sidebar pane" aria-label="Main"><ul>
+        {PAGES.map(({ id, label, icon: Icon }) => <li key={id}><button type="button" aria-current={page === id ? "page" : undefined} title={label} onClick={() => go(id)}><Icon aria-hidden /><span>{label}</span>{job?.state === "running" && job.kind === id && <i className="busy" aria-label="Running" />}</button></li>)}
+      </ul></nav>
+      <main ref={main}><div className="page">
+        {page === "dashboard" && <DashboardPage go={go} />}
+        {page === "hardware" && <HardwarePage />}
+        {page === "wifi" && <WifiPage />}
+        {page === "bluetooth" && <BluetoothPage />}
+        {page === "network" && <NetworkPage />}
+        {page === "inventory" && <InventoryPage go={go} />}
+        {page === "website" && <WebsitePage go={go} />}
+        {page === "assessments" && <AssessmentsPage />}
+        {page === "reports" && <ReportsPage />}
+        {page === "settings" && <SettingsPage settings={settings} set={(change) => setSettings({ ...settings, ...change })} />}
+      </div></main>
+    </>
+  );
+}
+
+createRoot(document.getElementById("root")!).render(<WorkProvider><App /></WorkProvider>);

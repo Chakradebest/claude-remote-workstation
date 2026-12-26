@@ -1,6 +1,33 @@
 # Progress
 
-Last updated 2026-12-25, version 0.2.0.
+Last updated 2026-12-26. App and agent 0.2.0, Multitool 0.1.0.
+
+## Stage 1: the real equipment
+
+| | ASUS SCAR 16 | Chromebook Q1VZC | Fire TV Stick |
+|---|---|---|---|
+| System | Windows 11 | Lubuntu 26.04, kernel 7.0, 64-bit | Fire OS 5, to be confirmed on the device |
+| Processor, memory | Core Ultra 9 275HX, 32 GB, RTX 5080 | Celeron 1007U, 2 cores, 3.8 GB | To be read from the device |
+| Storage | 464 GB free | 14.3 GB, 5.1 GB free | To be read |
+| Ethernet | Realtek 2.5 Gbit | Broadcom BCM57785 Gigabit, driver tg3 | None |
+| Wi-Fi | Intel BE200 | Atheros AR9462, driver ath9k, 2.4 and 5 GHz | Yes |
+| Bluetooth | Yes | Foxconn 0489:e04e, driver to be confirmed | To be read |
+
+The C720 is left out for now.
+
+**First real connection, 2026-12-26:** the app paired with the Q1VZC over a direct cable, without a router, and read its hardware. The cable runs at 100 Mbit/s although both ports can do 1000, so another cable may be faster.
+
+## Stages
+
+| Stage | State |
+|---|---|
+| 1. Real equipment | ASUS and Q1VZC done. Fire TV waits for its approval |
+| 2. Multitool foundation | Built, tested on Ubuntu. Not yet run on the Q1VZC |
+| 3. ASUS and Chromebook connection | Pairing, status and hardware confirmed on the real cable. Files, terminal, unplugging and sleep still to try there |
+| 4. Multitool modules | Wi-Fi, Bluetooth, discovery, website and reports built. Wi-Fi and Bluetooth only tried with test data. Cameras not started |
+| 5. Fire TV redesign | Not started |
+| 6. Software-only viewing | Test tool works on an emulator. Not tried on the Fire TV |
+| 7. Integration | Later |
 
 | Milestone | State |
 |---|---|
@@ -49,7 +76,7 @@ Last updated 2026-12-25, version 0.2.0.
 
 ## Needs a manual test
 
-- [ ] Set up both Chromebooks from the USB stick, and pair them
+- [x] Set up the Q1VZC from the USB stick, and pair it
 - [ ] Unplug the cable during a transfer and a terminal; sleep and wake
 - [ ] Switch the Q1VZC between cable and Wi-Fi
 - [ ] Install the app's `.deb` on a Chromebook, and see how fast it is

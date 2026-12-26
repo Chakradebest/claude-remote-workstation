@@ -6,3 +6,5 @@ test-output
 installers
 link/target
 agent/target
+multitool/target
+multitool/dist

@@ -1,0 +1,23 @@
+name: Multitool
+on:
+  push:
+    paths: [multitool/**, src/ui/**, src/styles/**, src/app/themes.ts, scripts/test-multitool.sh, .github/workflows/multitool.yml]
+permissions:
+  contents: read
+jobs:
+  multitool:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund && npx tsc --noEmit && npm run multitool:ui
+      - run: rustup target add x86_64-unknown-linux-musl
+      - run: cd multitool && cargo test --locked --no-run --target x86_64-unknown-linux-musl && cargo build --locked --release --target x86_64-unknown-linux-musl
+      - run: sudo apt-get update -q && sudo apt-get install -yq desktop-file-utils
+      - run: bash multitool/package.sh && bash scripts/test-multitool.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: multitool
+          path: installers/install-multitool.sh

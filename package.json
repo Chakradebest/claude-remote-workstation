@@ -10,6 +10,7 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "test:app": "node scripts/test-app.mjs",
+    "multitool:ui": "vite build --config multitool/vite.config.ts",
     "tauri": "tauri",
     "app": "tauri dev",
     "app:build": "tauri build"

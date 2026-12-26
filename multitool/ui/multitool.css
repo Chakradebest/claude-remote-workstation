@@ -1,0 +1,59 @@
+/* Only what the Workstation app doesn't have. Colours and sizes come from its tokens. */
+.next { margin-top: 28px; margin-bottom: 8px; font-size: 1rem; }
+.below { margin-top: 36px; }
+.page > p { margin-bottom: 14px; }
+.cpu { padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.cpu > div { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.cpu span { color: var(--text-2); }
+.cpu strong { font-variant-numeric: tabular-nums; }
+.graph { display: block; width: 100%; height: 72px; }
+.grid { fill: none; stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.graph polyline { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.graph polygon { fill: var(--accent); opacity: 0.14; }
+.attention li { margin-top: 2px; }
+.attention button { width: 100%; padding: 4px 8px; margin-left: -8px; border-radius: var(--radius-control); }
+.attention button:hover { background: var(--hover); }
+.grid-table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+.grid-table th { padding: 6px 16px 6px 0; font-size: 0.75rem; font-weight: 600; text-align: left; color: var(--text-2); border-bottom: 1px solid var(--control-line); }
+.grid-table td { padding: 8px 16px 8px 0; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; user-select: text; }
+.grid-table small, dd small { display: block; }
+.grid-table code { display: block; }
+.grid-table .status { margin-top: 0; }
+.grid-table meter { width: 6rem; }
+.row-actions { white-space: nowrap; text-align: right; }
+.row-actions .saved { white-space: normal; }
+dd .status { margin-top: 0; }
+.wide > div { grid-template-columns: 9rem minmax(0, 1fr); }
+.runner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 36px; margin: 14px 0; }
+.run-progress { flex: 1 1 14rem; max-width: 26rem; }
+.shown { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 18px; }
+.shown label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.shown select { width: auto; max-width: 20rem; }
+.saved { overflow-wrap: anywhere; }
+.notices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 14px 28px; margin-bottom: 20px; }
+.notices p:last-child { padding-left: 16px; }
+figure { margin: 0 0 20px; }
+.channels { display: block; width: 100%; max-width: 44rem; }
+.channels path:not(.grid) { fill: none; stroke: var(--control-line); stroke-width: 1.5; }
+.channels path.own { fill: color-mix(in srgb, var(--accent) 24%, transparent); stroke: var(--accent); stroke-width: 2.5; }
+.channels text { fill: var(--text-2); font-size: 12px; text-anchor: middle; }
+.check-steps li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.check-steps p:not(.status) { padding-left: 16px; }
+.findings li { padding: 14px 0; border-top: 1px solid var(--line); }
+.findings h3 { margin-bottom: 4px; }
+.risk { display: inline-block; min-width: 4.5rem; padding: 1px 8px; margin-right: 6px; border: 1px solid var(--control-line); border-radius: 4px; font-size: 0.75rem; text-align: center; }
+.risk[data-risk="high"] { color: var(--on-bad); background: var(--bad); border-color: var(--bad); }
+.risk[data-risk="medium"] { color: var(--part); border-color: var(--part); }
+.needs { display: flex; gap: 14px; padding: 14px 18px; border: 1px solid var(--part); border-radius: var(--radius-card); background: var(--surface); }
+.needs > svg { margin-top: 2px; color: var(--part); }
+.needs .button { margin-top: 10px; }
+.scoped { max-width: 34rem; }
+.cards { display: flex; flex-direction: column; gap: 14px; }
+.log time { min-width: 7rem; text-align: right; }
+.busy { width: 8px; height: 8px; margin-left: auto; border: 1.5px solid var(--accent); border-right-color: transparent; border-radius: 50%; animation: turn 700ms linear infinite; }
+@media (max-width: 700px) {
+  .sidebar ul { overflow-x: auto; }
+  .sidebar li { flex: 1 0 4.6rem; }
+  .sidebar .busy { display: none; }
+  .grid-table th, .grid-table td { padding-right: 10px; }
+}

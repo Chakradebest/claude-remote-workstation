@@ -10,6 +10,8 @@ Keeps your devices, development projects and remote tools in one place. For Wind
 
 A small agent on the other computer makes the last one possible. You pair it once with a code. Everything is encrypted, stays on your own cable or network, and works without internet. There is no account and no analytics.
 
+**Also in this project:** the [Multitool](docs/MULTITOOL.md), hardware and network diagnostics that run on the Chromebook itself, and first tests with a [Fire TV Stick](docs/FIRETV.md).
+
 ## Connect a Chromebook with Lubuntu
 
 1. Get `Chromebook-setup.zip` from [Releases](https://github.com/Chakradebest/claude-remote-workstation/releases) and unpack it onto a USB stick.
