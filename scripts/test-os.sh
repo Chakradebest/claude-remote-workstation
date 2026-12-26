@@ -1,0 +1,47 @@
+#!/bin/bash
+# Upgrades a throwaway Lubuntu 26.04 at GitHub, starts the real session on a screen in memory,
+# uses it, takes pictures, and goes back.
+[ "$GITHUB_ACTIONS" = true ] || { echo "Only for GitHub Actions."; exit 1; }
+mkdir -p pictures; export DISPLAY=:7 XDG_RUNTIME_DIR=$(mktemp -d); chmod 700 "$XDG_RUNTIME_DIR"; failed=0
+ok() { echo "ok  $1"; }; miss() { echo "FAILED $1"; failed=1; }
+bad() { echo "FAILED $1"; import -window root pictures/failed.png; tail -40 "$XDG_RUNTIME_DIR/multitool-session.log"; exit 1; }
+wait_for() { for _ in $(seq "$1"); do "${@:2}" >/dev/null 2>&1 && return 0; sleep 0.5; done; return 1; }
+shot() { sleep "${2:-1}"; import -window root "pictures/$1.png"; }
+cp installers/install-multitool-os.sh /tmp/u.sh; bash /tmp/u.sh || bad "upgrade"; dpkg -s multitool-os | grep -q 'Status: install ok' || bad "package"
+desktop-file-validate /usr/share/applications/multitool*.desktop && ok "upgrades, and its menu entries are valid"
+sudo grep -q multitool-session /var/lib/sddm/state.conf && ok "the login screen offers it first" || miss "login screen"
+Xvfb :7 -screen 0 1366x768x24 >/dev/null 2>&1 & sleep 2
+greeter=$(command -v sddm-greeter-qt6 || command -v sddm-greeter); timeout 9 "$greeter" --test-mode --theme /usr/share/sddm/themes/lubuntu >/tmp/greeter.txt 2>&1 & shot login 7; sleep 3
+dbus-run-session -- /usr/bin/multitool-session & session=$!
+wait_for 80 xdotool search --onlyvisible --class '^multitool$' || bad "the Multitool window"
+ok "the session starts and opens the Multitool"
+for name in openbox lxqt-panel nm-tray lxqt-policykit pcmanfm-qt multitool; do pgrep "^${name:0:14}" >/dev/null && echo "    running: $name" || miss "$name isn't running"; done
+shot home 9
+xdotool getwindowgeometry "$(xdotool search --onlyvisible --class '^multitool$' | tail -1)"
+key=$(cat "$XDG_RUNTIME_DIR/multitool.key"); at=http://127.0.0.1:47810
+post() { curl -s -b "multitool=$key" -H 'Content-Type: application/json' -d "$2" $at/api/$1; }
+curl -s -b "multitool=$key" $at/api/apps > /tmp/apps.json; python3 -c 'import json; a=json.load(open("/tmp/apps.json")); print("    applications:", len(a), sorted({x["group"] for x in a}))'
+icons=0; for id in $(python3 -c 'import json; [print(x["id"]) for x in json.load(open("/tmp/apps.json"))]'); do [ "$(curl -s -o /dev/null -w '%{http_code}' -b "multitool=$key" "$at/icon/$id")" = 200 ] && icons=$((icons+1)); done; echo "    with a picture: $icons"
+post apps/start '{"id":"qterminal"}'; wait_for 30 xdotool search --onlyvisible --class qterminal && ok "starts an application" || miss "starting an application"
+shot terminal 2
+post apps/start '{"id":"pcmanfm-qt"}'; shot files 4
+multitool home; sleep 1.5; [ -z "$(xdotool search --onlyvisible --class qterminal)" ] && ok "Home puts the other windows away" || miss "home"
+shot home-again
+post apps/start '{"id":"../../bin/sh"}' | grep -q "isn't installed" && ok "only listed applications can be started" || miss "application IDs"
+# The Wi-Fi password: saved by NetworkManager, and never on a command line.
+if systemctl is-active --quiet NetworkManager; then
+  sudo nmcli connection add type wifi con-name probe ssid probe wifi-sec.key-mgmt wpa-psk >/dev/null
+  printf 'set wifi-sec.psk secret-pass phrase\nsave persistent\nquit\n' | sudo nmcli connection edit id probe >/dev/null
+  [ "$(sudo nmcli -s -g 802-11-wireless-security.psk connection show probe)" = "secret-pass phrase" ] && ok "a Wi-Fi password goes in through a pipe, with spaces" || miss "Wi-Fi password: $(sudo nmcli -s -g 802-11-wireless-security.psk connection show probe)"
+  sudo nmcli connection delete probe >/dev/null
+fi
+# Every page, clicked in the real window.
+y=39; for page in home dashboard hardware wifi bluetooth network inventory website assessments reports; do xdotool mousemove 90 $y click 1; shot "page-$page" 1.5; y=$((y+38)); done
+xdotool mousemove 90 688 click 1; shot page-settings 1.5
+echo "    memory in use: $(free -m | awk '/^Mem/{print $3}') MB; the Multitool: $(ps -o rss= -C multitool | awk '{s+=$1} END {print s/1024}') MB; its window: $(ps -eo rss,args | awk '/firefox/ && !/awk/ {s+=$1} END {print s/1024}') MB"
+post control '{"set":"power","value":"leave"}'; wait_for 20 sh -c "! kill -0 $session" && ok "logging out ends the session" || miss "logging out"
+sleep 1; pgrep -x multitool >/dev/null && miss "the Multitool is still running" || ok "nothing keeps running afterwards"
+grep -vE '^$' "$XDG_RUNTIME_DIR/multitool-session.log" | sort | uniq -c | sort -rn | head -12
+bash /tmp/u.sh remove >/dev/null; left=$(sudo find /usr /etc /var/lib/sddm -name '*multitool*' 2>/dev/null; sudo cat /usr/share/sddm/themes/lubuntu/theme.conf.user 2>/dev/null)
+[ -z "$left" ] && ok "going back leaves nothing in the system" || miss "left: $left"
+echo "The session test ran to its end."; exit $failed

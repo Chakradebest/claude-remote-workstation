@@ -1,0 +1,28 @@
+name: Multitool OS
+on:
+  push:
+    branches: [main, multitool-os]
+    paths: [multitool/**, src/ui/**, src/styles/**, scripts/test-os.sh, .github/workflows/multitool-os.yml]
+permissions:
+  contents: read
+jobs:
+  os:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - name: Lubuntu's own desktop
+        run: sudo apt-get update -q >/dev/null; sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq lubuntu-desktop xvfb xdotool imagemagick desktop-file-utils >/tmp/apt.txt 2>&1 || (tail -20 /tmp/apt.txt; exit 1)
+      - run: npm ci --no-audit --no-fund && npx tsc --noEmit && npm run multitool:ui
+      - run: rustup target add x86_64-unknown-linux-musl && cd multitool && cargo test --locked --target x86_64-unknown-linux-musl && cargo build --locked --release --target x86_64-unknown-linux-musl
+      - run: bash multitool/desktop/build.sh
+      - run: bash scripts/test-os.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: multitool-os
+          path: |
+            installers/
+            pictures/
