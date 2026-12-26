@@ -235,6 +235,17 @@ impl Tool {
             }
             ("GET", ["control"]) => Ok(control::state()),
             ("POST", ["control"]) => control::change(body(request)?).map(|()| Value::Null).map_err(wrong),
+            ("GET", ["wifi", "saved"]) => Ok(json!(control::saved())),
+            // Asked for one at a time, and kept neither here nor in the log.
+            ("POST", ["wifi", "saved", id, "password"]) => {
+                self.store.log("showed a saved Wi-Fi password");
+                control::password(id).map(|password| json!({ "password": password })).map_err(wrong)
+            }
+            ("POST", ["wifi", "saved", id, "delete"]) => {
+                control::forget(id).map_err(wrong)?;
+                self.store.log("deleted a saved Wi-Fi network");
+                Ok(Value::Null)
+            }
             ("POST", ["wifi", "join"]) => control::join(&body(request)?).map(|()| Value::Null).map_err(wrong),
             ("GET", ["job"]) => Ok(json!(self.jobs.current().map(|job| job.view()))),
             ("POST", ["job"]) => self.jobs.start(&self.store, body::<Order>(request)?).map(|view| json!(view)).map_err(wrong),

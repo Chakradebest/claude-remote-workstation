@@ -11,6 +11,7 @@ const TOPICS: { group: string; topics: Topic[] }[] = [
   { group: "Start", topics: [
     { title: "Find your way around", words: "home desktop window bar search application open", steps: ["The home symbol at the left end of the bar always brings you back to this screen.", "On Home, choose an application to open it, or type its name in the search field and press Enter.", "Open windows are in the bar. Choose one there to bring it to the front.", "The three symbols at a window's top right make it small, large, or close it."] },
     { title: "Connect to Wi-Fi, 2.4 or 5 GHz", words: "wifi internet network join password band 5g 2.4 wireless", page: "wifi", steps: ["Open Wi-Fi and choose Look for networks.", "Find yours in the list and choose Join.", "Type its password.", "Leave Band on Automatic, or choose: 5 GHz is faster nearby, 2.4 GHz reaches further.", "To change the band later, choose Change band next to the connected network. You don't need the password again."], note: "“5G” on phones is something else: it needs a modem and a SIM card, which this computer doesn't have." },
+    { title: "See or delete saved Wi-Fi passwords", words: "saved wifi password forget delete show remember", page: "saved", steps: ["Open Saved Wi-Fi. It lists every network this computer remembers.", "Choose Show password to see one. It hides again after 30 seconds.", "Choose Delete to forget a network and its password. This computer then no longer joins it by itself."], note: "Anyone who uses this computer while you are logged in can see them too." },
     { title: "Set the clock", words: "time date clock wrong zone", page: "settings", steps: ["Connect to the internet. The clock then sets itself.", "Without internet, open Settings and choose Set next to Date and time."], note: "With a wrong clock, websites and downloads are refused, and assessments don't start." },
     { title: "Get a browser", words: "brave browser internet web firefox", page: "home", steps: ["Firefox is already here.", "For Brave, connect to the internet, choose Get Brave on Home, and type your password when it asks."] },
   ] },
@@ -41,6 +42,7 @@ const FEATURES: [string, string][] = [
   ["Dashboard", "Processor graph, memory, storage, battery and its wear, temperatures, failed services"],
   ["Hardware", "USB and PCI devices with their drivers, and what this computer can and can't do"],
   ["Wi-Fi", "Networks at 2.4 and 5 GHz, signal, channels, protection, advice, joining, choice of band"],
+  ["Saved Wi-Fi", "Remembered networks: show a password, or delete a network with it"],
   ["Bluetooth", "Adapter, devices nearby, their type and signal"],
   ["Network", "Interfaces, addresses, speed, and a check from the cable to the internet"],
   ["Discovery", "Devices and 16 common services in a network you may check"],

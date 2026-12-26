@@ -33,6 +33,10 @@ if systemctl is-active --quiet NetworkManager; then
   sudo nmcli connection add type wifi con-name probe ssid probe wifi-sec.key-mgmt wpa-psk >/dev/null
   printf 'set wifi-sec.psk secret-pass phrase\nsave persistent\nquit\n' | sudo nmcli connection edit id probe >/dev/null
   [ "$(sudo nmcli -s -g 802-11-wireless-security.psk connection show probe)" = "secret-pass phrase" ] && ok "a Wi-Fi password goes in through a pipe, with spaces" || miss "Wi-Fi password: $(sudo nmcli -s -g 802-11-wireless-security.psk connection show probe)"
+  id=$(sudo nmcli -g connection.uuid connection show probe); saved=$(curl -s -b "multitool=$key" $at/api/wifi/saved)
+  echo "$saved" | grep -q '"name":"probe"' && ! echo "$saved" | grep -q 'secret-pass' && ok "lists saved networks without their passwords" || miss "saved networks: $saved"
+  shown=$(post wifi/saved/$id/password '{}'); echo "    asking for the password as a user without a login screen: $(echo "$shown" | sed 's/secret-pass phrase/(shown)/')"
+  other=$(sudo nmcli -g UUID,TYPE connection show | grep -v wireless | head -1 | cut -d: -f1); post wifi/saved/$other/delete '{}' | grep -q "isn't saved" && ok "other connections can't be deleted there" || miss "deleting another connection"
   for band in a bg ''; do sudo nmcli connection modify probe 802-11-wireless.band "$band" || miss "band $band"; [ "$(sudo nmcli -g 802-11-wireless.band connection show probe)" = "$band" ] || miss "band $band wasn't kept"; done; ok "the band can be set to 5 GHz, 2.4 GHz and automatic"
   sudo nmcli connection delete probe >/dev/null
 fi
@@ -47,7 +51,7 @@ router=$(curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys;
 post apps/start "{\"id\":\"$router\"}"; echo; wait_for 60 xdotool search --onlyvisible --name RouterDeck && ok "RouterDeck opens ($router)" || miss "opening RouterDeck"
 shot routerdeck 8; pkill -f -i routerdeck; sleep 1; multitool home; shot home-complete 11
 # Every page, clicked in the real window.
-y=39; for page in home dashboard hardware wifi bluetooth network inventory website assessments reports help; do xdotool mousemove 90 $y click 1; shot "page-$page" 1.5; y=$((y+38)); done
+y=39; for page in home dashboard hardware wifi saved bluetooth network inventory website assessments reports help; do xdotool mousemove 90 $y click 1; shot "page-$page" 1.5; y=$((y+38)); done
 xdotool mousemove 90 688 click 1; shot page-settings 1.5
 echo "    memory in use: $(free -m | awk '/^Mem/{print $3}') MB; the Multitool: $(ps -o rss= -C multitool | awk '{s+=$1} END {print s/1024}') MB; its window: $(own=0; for p in $(pgrep -f firefox); do own=$((own + $(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup 2>/dev/null || echo 0))); done; echo $((own/1024))) MB in $(pgrep -fc firefox) processes"
 post control '{"set":"power","value":"leave"}'; wait_for 20 sh -c "! kill -0 $session" && ok "logging out ends the session" || miss "logging out"

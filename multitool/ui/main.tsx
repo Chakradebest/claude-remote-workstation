@@ -1,4 +1,4 @@
-import { Activity, Bluetooth, CircleHelp, ClipboardCheck, Cpu, FileText, Globe, House, Network, Radar, Settings as SettingsIcon, Wifi } from "lucide-react";
+import { Activity, Bluetooth, CircleHelp, ClipboardCheck, Cpu, FileText, Globe, House, KeyRound, Network, Radar, Settings as SettingsIcon, Wifi } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { applyLook } from "../../src/app/themes";
@@ -9,12 +9,13 @@ import "./multitool.css";
 import { get, type Overview } from "./api";
 import { HelpPage } from "./help";
 import { HomePage } from "./home";
+import { SavedPage } from "./saved";
 import { AssessmentsPage, BluetoothPage, DashboardPage, HardwarePage, InventoryPage, NetworkPage, ReportsPage, SettingsPage, WebsitePage, WifiPage } from "./pages";
 import { WorkProvider, useWork } from "./parts";
 
 const PAGES = [
   { id: "home", label: "Home", icon: House },
-  { id: "dashboard", label: "Dashboard", icon: Activity }, { id: "hardware", label: "Hardware", icon: Cpu }, { id: "wifi", label: "Wi-Fi", icon: Wifi }, { id: "bluetooth", label: "Bluetooth", icon: Bluetooth },
+  { id: "dashboard", label: "Dashboard", icon: Activity }, { id: "hardware", label: "Hardware", icon: Cpu }, { id: "wifi", label: "Wi-Fi", icon: Wifi }, { id: "saved", label: "Saved Wi-Fi", icon: KeyRound }, { id: "bluetooth", label: "Bluetooth", icon: Bluetooth },
   { id: "network", label: "Network", icon: Network }, { id: "inventory", label: "Discovery", icon: Radar }, { id: "website", label: "Website", icon: Globe },
   { id: "assessments", label: "Assessments", icon: ClipboardCheck }, { id: "reports", label: "Reports", icon: FileText }, { id: "help", label: "Help", icon: CircleHelp }, { id: "settings", label: "Settings", icon: SettingsIcon },
 ] as const;
@@ -59,6 +60,7 @@ function App() {
         {page === "dashboard" && <DashboardPage go={go} />}
         {page === "hardware" && <HardwarePage />}
         {page === "wifi" && <WifiPage />}
+        {page === "saved" && <SavedPage go={go} />}
         {page === "bluetooth" && <BluetoothPage />}
         {page === "network" && <NetworkPage />}
         {page === "inventory" && <InventoryPage go={go} />}

@@ -87,6 +87,46 @@ pub struct Join {
     band: String,
 }
 
+/// One value of a saved network, without nmcli's escaping. `secret` also shows passwords,
+/// which NetworkManager only allows this computer's own user.
+fn saved_value(id: &str, field: &str, secret: bool) -> Result<String, String> {
+    let mut arguments = vec!["-e", "no", "-g", field, "connection", "show", "uuid", id];
+    if secret {
+        arguments.insert(0, "-s");
+    }
+    let out = run("nmcli", &arguments, b"", Duration::from_secs(90), None)?;
+    if out.ok { Ok(out.text.trim_end_matches('\n').to_string()) } else { Err(out.errors.trim().to_string()) }
+}
+
+/// Wi-Fi networks this computer remembers. Never with their passwords.
+pub fn saved() -> Vec<Value> {
+    let list = run::text("nmcli", &["-t", "-f", "UUID,TYPE,TIMESTAMP,ACTIVE", "connection", "show"]).unwrap_or_default();
+    let mut all: Vec<Value> = list.lines().filter_map(|line| {
+        let part: Vec<&str> = line.split(':').collect();
+        let [id, "802-11-wireless", used, active] = part.as_slice() else { return None };
+        let value = |field: &str| saved_value(id, field, false).unwrap_or_default();
+        let kind = value("802-11-wireless-security.key-mgmt");
+        Some(json!({ "id": id, "name": value("802-11-wireless.ssid"), "used": used.parse::<u64>().unwrap_or(0), "active": *active == "yes", "automatic": value("connection.autoconnect") == "yes",
+            "band": match value("802-11-wireless.band").as_str() { "a" => "5", "bg" => "2.4", _ => "" }, "protected": !kind.is_empty(), "hasPassword": kind == "wpa-psk" || kind == "sae" }))
+    }).collect();
+    all.sort_by_key(|item| (item["active"] != true, std::cmp::Reverse(item["used"].as_u64())));
+    all
+}
+
+/// Only what `saved` lists: other connections, such as the cable's, can't be reached here.
+fn known(id: &str) -> Result<(), String> {
+    if saved().iter().any(|item| item["id"] == id) { Ok(()) } else { Err("This network isn't saved any more.".into()) }
+}
+pub fn password(id: &str) -> Result<String, String> {
+    known(id)?;
+    let secret = saved_value(id, "802-11-wireless-security.psk", true).map_err(|_| "The system didn't allow showing it.".to_string())?;
+    if secret.is_empty() { Err("No password is saved for this network, or the system didn't allow showing it.".into()) } else { Ok(secret) }
+}
+pub fn forget(id: &str) -> Result<(), String> {
+    known(id)?;
+    done(run("nmcli", &["connection", "delete", "uuid", id], b"", Duration::from_secs(90), None), "It couldn't be deleted.")
+}
+
 /// The kind of protection as NetworkManager names it, or none for an open network.
 fn protection(security: &str) -> Result<Option<&'static str>, String> {
     let has = |word: &str| security.split_whitespace().any(|part| part.starts_with(word));

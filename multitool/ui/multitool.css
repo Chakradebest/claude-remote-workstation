@@ -105,3 +105,4 @@ figure { margin: 0 0 20px; }
 .help-group ol li { margin-bottom: 6px; padding-left: 4px; }
 .help-group details .button, .help-group details .hint { margin: 4px 0 12px 4px; }
 .page > .segmented { margin: 4px 0 8px; }
+.password .secret { display: inline; padding: 4px 8px; margin-right: 8px; border-radius: var(--radius-control); background: var(--pressed); font-size: 0.875rem; user-select: all; }

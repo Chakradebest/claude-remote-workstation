@@ -30,6 +30,7 @@ It asks for the Chromebook's password. Afterwards, log out or restart. The login
 | Wi-Fi, Look for networks, Join | Connect to a network, at 2.4 GHz, 5 GHz or whichever is better |
 | Settings | Volume, brightness, date and time, light or dark, six themes |
 | Routers | Opens RouterDeck. The first time, installs it from its GitHub release. Needs internet, or its `.deb` in the home folder |
+| Saved Wi-Fi | Lists remembered networks, shows a password on request, and deletes a network with its password |
 | Help | A step-by-step guide to everything, with search |
 | Get Brave | Installs the browser from Brave's own package source. Needs internet |
 
