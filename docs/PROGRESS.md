@@ -41,7 +41,7 @@ Noticed on this Chromebook: the battery reads 0% and isn't charging, and the clo
 | 4. Multitool modules | Wi-Fi, Bluetooth, discovery, website and reports built. Wi-Fi scan works on the Q1VZC. Bluetooth runs there, but no device was showing itself. Discovery and website not tried there. Cameras not started |
 | 5. Fire TV redesign | Not started |
 | 6. Software-only viewing | Test tool works on an emulator. Not tried on the Fire TV |
-| Multitool OS | 0.2.0 runs on the real Q1VZC: session, bar, 63 applications, sound and brightness found, window 444 MB. 0.3.0 adds RouterDeck, Help, saved Wi-Fi, choice of band and a simpler file manager |
+| Multitool OS | 0.2.0 runs on the real Q1VZC: session, bar, 63 applications, sound and brightness found, window 444 MB. 0.3.0 adds RouterDeck, Help, saved Wi-Fi, choice of band and a simpler file manager. It runs there too: 64 applications, both Wi-Fi bands found, saved passwords shown (one unexplained refusal shortly after login, then 44 of 44) and a made-up network deleted. Not tried there: RouterDeck, and joining at a chosen band |
 | 7. Integration | Later |
 
 | Milestone | State |
