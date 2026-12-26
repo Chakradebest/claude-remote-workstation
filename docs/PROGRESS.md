@@ -11,20 +11,34 @@ Last updated 2026-12-26. App and agent 0.2.0, Multitool 0.1.0.
 | Storage | 464 GB free | 14.3 GB, 5.1 GB free | To be read |
 | Ethernet | Realtek 2.5 Gbit | Broadcom BCM57785 Gigabit, driver tg3 | None |
 | Wi-Fi | Intel BE200 | Atheros AR9462, driver ath9k, 2.4 and 5 GHz | Yes |
-| Bluetooth | Yes | Foxconn 0489:e04e, driver to be confirmed | To be read |
+| Bluetooth | Yes | Foxconn 0489:e04e, driver btusb, working | To be read |
 
 The C720 is left out for now.
 
 **First real connection, 2026-12-26:** the app paired with the Q1VZC over a direct cable, without a router, and read its hardware. The cable runs at 100 Mbit/s although both ports can do 1000, so another cable may be faster.
+
+## Multitool on the real Q1VZC, 2026-12-26
+
+| | Result |
+|---|---|
+| Installing for one user, without a password | Works |
+| Hardware | All 15 main devices found, each with a running driver, in 0.14 s |
+| Wi-Fi | 20 networks on 2.4 and 5 GHz |
+| Bluetooth | Adapter ready. The search ran 16 s and found nothing nearby |
+| Connection check | Correct for a cable without a router. Noticed the 100 Mbit/s cable |
+| Sensors | Four temperatures, 42 to 47 °C |
+| Memory | 1.2 MB for the program, without the browser |
+
+Noticed on this Chromebook: the battery reads 0% and isn't charging, and the clock is eight months behind. Assessments use the clock for their time window, so it has to be set first.
 
 ## Stages
 
 | Stage | State |
 |---|---|
 | 1. Real equipment | ASUS and Q1VZC done. Fire TV waits for its approval |
-| 2. Multitool foundation | Built, tested on Ubuntu. Not yet run on the Q1VZC |
-| 3. ASUS and Chromebook connection | Pairing, status and hardware confirmed on the real cable. Files, terminal, unplugging and sleep still to try there |
-| 4. Multitool modules | Wi-Fi, Bluetooth, discovery, website and reports built. Wi-Fi and Bluetooth only tried with test data. Cameras not started |
+| 2. Multitool foundation | Works on the real Q1VZC: see below. Its window hasn't been looked at there |
+| 3. ASUS and Chromebook connection | Pairing, status, hardware and the terminal confirmed on the real cable. File transfer, unplugging and sleep still to try there |
+| 4. Multitool modules | Wi-Fi, Bluetooth, discovery, website and reports built. Wi-Fi scan works on the Q1VZC. Bluetooth runs there, but no device was showing itself. Discovery and website not tried there. Cameras not started |
 | 5. Fire TV redesign | Not started |
 | 6. Software-only viewing | Test tool works on an emulator. Not tried on the Fire TV |
 | 7. Integration | Later |

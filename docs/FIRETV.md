@@ -21,5 +21,5 @@ To undo it, turn ADB debugging off again.
 
 - **HDMI:** the Chromebook's port only sends a picture out. A cable can't bring one in.
 - **Protected video:** Netflix, Prime Video and others mark their picture as protected. Android then shows it black in every recording. This is respected, not worked around.
-- **Sound:** Android's recorder has none, and apps can capture it only from Android 10. The Fire TV Stick has 5.1. Sending the sound by Bluetooth to the Chromebook is an idea to test.
+- **Sound:** Android's recorder has none, and apps can capture it only from Android 10. The Fire TV Stick has 5.1. Sending the sound by Bluetooth to the Chromebook is an idea to test: the Q1VZC's Bluetooth says it can act as a speaker (Audio Sink).
 - **Length:** the recorder stops after 3 minutes and has to start again, with a short gap.
