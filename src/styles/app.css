@@ -239,6 +239,13 @@ progress::-webkit-progress-bar { background: transparent; }
 progress::-webkit-progress-value { background: var(--accent); }
 meter { width: 100%; height: 12px; }
 meter::-webkit-meter-bar { height: 8px; border: 0; border-radius: 4px; background: var(--pressed); box-shadow: inset 0 0 0 1px var(--control-line); }
+/* Firefox, which the Multitool uses, names the parts differently. */
+@supports (-moz-appearance: none) {
+  meter { appearance: none; border: 0; border-radius: 6px; background: var(--pressed); box-shadow: inset 0 0 0 1px var(--control-line); overflow: hidden; }
+  meter::-moz-meter-bar { border-radius: 6px; background: var(--accent); }
+  meter:-moz-meter-sub-optimum::-moz-meter-bar { background: var(--bad); }
+  progress::-moz-progress-bar { background: var(--accent); }
+}
 meter::-webkit-meter-optimum-value { border-radius: 4px; background: var(--accent); }
 meter::-webkit-meter-suboptimum-value { border-radius: 4px; background: var(--bad); }
 .notice-line { margin-top: 12px; padding: 8px 12px; border: 1px solid var(--part); border-radius: var(--radius-control); }

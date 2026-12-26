@@ -17,5 +17,5 @@ if [ -d /var/lib/sddm ] && [ -z "$2" ]; then
 fi
 theme=/usr/share/sddm/themes/lubuntu
 if [ -d $theme ] && [ ! -e $theme/theme.conf.user ]; then
-  printf '# From multitool-os. Removed with it.\n[General]\nbackground=/usr/share/multitool-os/background.png\n' > $theme/theme.conf.user
+  printf '# From multitool-os. Removed with it.\n[General]\nbackground=/usr/share/multitool-os/login.png\n' > $theme/theme.conf.user
 fi

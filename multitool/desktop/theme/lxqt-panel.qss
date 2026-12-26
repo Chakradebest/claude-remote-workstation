@@ -15,9 +15,7 @@ Plugin > QWidget { color: #141c20; }
 
 #StatusNotifier QToolButton, #Volume QToolButton { margin: 4px 1px; padding: 0 6px; border: 0; border-radius: 9px; background: transparent; }
 #StatusNotifier QToolButton:hover, #Volume QToolButton:hover { background: #e3eef4; }
-#WorldClock { margin: 4px 8px 4px 2px; padding: 0 10px; border-radius: 9px; }
-#WorldClock:hover { background: #e3eef4; }
-#WorldClock QLabel { color: #141c20; }
+#WorldClock QLabel { margin: 0 14px 0 6px; color: #141c20; }
 
 QMenu { padding: 5px; border: 1px solid #c9d7df; background: #ffffff; color: #141c20; }
 QMenu::item { padding: 6px 22px 6px 12px; border-radius: 6px; }

@@ -11,8 +11,9 @@ exec >"$log" 2>&1
 # First start, or a newer version: put the settings in place.
 version=$(cat $share/version)
 if [ "$(cat "$XDG_CONFIG_HOME/version" 2>/dev/null)" != "$version" ]; then
-  mkdir -p "$XDG_CONFIG_HOME/lxqt"
+  mkdir -p "$XDG_CONFIG_HOME/lxqt" "$XDG_CONFIG_HOME/qterminal.org"
   cp $share/panel.conf $share/lxqt.conf $share/power.conf "$XDG_CONFIG_HOME/lxqt/"
+  cp $share/qterminal.ini "$XDG_CONFIG_HOME/qterminal.org/"
   # The nicest icons that are here.
   for icons in Papirus-Light Papirus breeze Humanity; do
     if [ -d "/usr/share/icons/$icons" ]; then sed -i "s/^icon_theme=.*/icon_theme=$icons/" "$XDG_CONFIG_HOME/lxqt/lxqt.conf"; break; fi

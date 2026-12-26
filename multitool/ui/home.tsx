@@ -20,7 +20,7 @@ export function PowerMenu() {
   return (
     <>
       {error && <p className="field-error" role="alert">{error}</p>}
-      <Menu label="Power" items={[
+      <Menu label="Power" icon={Power} items={[
         { label: "Sleep", icon: Moon, onSelect: () => void act("sleep") }, { label: "Restart", icon: RotateCcw, onSelect: () => setAsking("restart") },
         { label: "Shut down", icon: Power, onSelect: () => setAsking("off") }, { label: "Log out", icon: LogOut, onSelect: () => setAsking("leave") },
       ]} />
@@ -66,7 +66,7 @@ export function HomePage({ go }: { go: Go }) {
         <PowerMenu />
       </header>
       <ul className="home-status">
-        <li><button type="button" className="status" data-tone={up.length ? "good" : "none"} onClick={() => go(up.length ? "network" : "wifi")}>{up.length ? `Connected by ${up.map((port) => port.kind).join(" and ")}` : "Not connected"}</button></li>
+        <li><button type="button" className="status" data-tone={up.length ? "good" : "none"} onClick={() => go(up.length ? "network" : "wifi")}>{up.length ? `Connected by ${[...new Set(up.map((port) => port.kind))].join(" and ")}` : "Not connected"}</button></li>
         {battery && <li><button type="button" className="status" data-tone={weak ? "bad" : "good"} onClick={() => go("dashboard")}>{weak ? `Battery ${battery.percent}%. Keep the charger plugged in` : `Battery ${battery.percent}%`}</button></li>}
         {health && health.failed.length > 0 && <li><button type="button" className="status" data-tone="part" onClick={() => go("dashboard")}>{health.failed.length} {health.failed.length === 1 ? "service needs" : "services need"} attention</button></li>}
       </ul>

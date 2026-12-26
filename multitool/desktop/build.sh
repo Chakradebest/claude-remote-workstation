@@ -11,7 +11,7 @@ put 644 "$here/multitool-session.desktop" usr/share/xsessions/multitool-session.
 put 644 "$here/multitool.desktop" usr/share/applications/multitool.desktop
 put 644 "$here/multitool-home.desktop" usr/share/applications/multitool-home.desktop
 put 644 "$tool/ui/icon.svg" usr/share/icons/hicolor/scalable/apps/multitool.svg
-for file in panel.conf lxqt.conf power.conf openbox.xml background.png; do put 644 "$here/$file" $share/$file; done
+for file in panel.conf lxqt.conf power.conf qterminal.ini openbox.xml background.png login.png; do put 644 "$here/$file" $share/$file; done
 echo "$version" > "$root/$share/version"; chmod 644 "$root/$share/version"
 for file in "$here"/theme/*; do put 644 "$file" usr/share/lxqt/themes/multitool/"$(basename "$file")"; done
 for file in "$here"/openbox/*; do put 644 "$file" usr/share/themes/Multitool/openbox-3/"$(basename "$file")"; done

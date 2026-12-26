@@ -109,7 +109,7 @@ export interface MenuItem {
   danger?: boolean;
   onSelect: () => void;
 }
-export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
+export function Menu({ label, items, icon = Ellipsis }: { label: string; items: MenuItem[]; icon?: LucideIcon }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const focusItem = (index: number) => {
@@ -143,7 +143,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
         const move = moves[event.key];
         if (move) { event.preventDefault(); event.stopPropagation(); move(); }
       }}>
-      <IconButton label={label} icon={Ellipsis} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton label={label} icon={icon} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
       {open && (
         <div role="menu" aria-label={label} className="menu-items pane">
           {items.map(({ label: text, icon: Icon, danger, onSelect }) => (
