@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 2026-12-26. App and agent 0.2.0, Multitool and Multitool OS 0.2.0.
+Last updated 2026-12-26. App and agent 0.2.0, Multitool and Multitool OS 0.3.0.
 
 ## Stage 1: the real equipment
 
@@ -41,7 +41,7 @@ Noticed on this Chromebook: the battery reads 0% and isn't charging, and the clo
 | 4. Multitool modules | Wi-Fi, Bluetooth, discovery, website and reports built. Wi-Fi scan works on the Q1VZC. Bluetooth runs there, but no device was showing itself. Discovery and website not tried there. Cameras not started |
 | 5. Fire TV redesign | Not started |
 | 6. Software-only viewing | Test tool works on an emulator. Not tried on the Fire TV |
-| Multitool OS | Tested on Lubuntu 26.04 at GitHub with screenshots. Not yet on the Q1VZC |
+| Multitool OS | 0.2.0 runs on the real Q1VZC: session, bar, 63 applications, sound and brightness found, window 444 MB. 0.3.0 adds RouterDeck, Help, saved Wi-Fi, choice of band and a simpler file manager |
 | 7. Integration | Later |
 
 | Milestone | State |
