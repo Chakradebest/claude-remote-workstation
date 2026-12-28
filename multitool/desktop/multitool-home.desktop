@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Home
-Comment=Show the Multitool
+Comment=Show the home screen
 Exec=/usr/bin/multitool home
 Icon=multitool
 NoDisplay=true

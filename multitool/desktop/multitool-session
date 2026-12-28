@@ -27,6 +27,12 @@ if [ "$(cat "$XDG_CONFIG_HOME/version" 2>/dev/null)" != "$version" ]; then
   done > "$XDG_CONFIG_HOME/gtk-3.0/bookmarks"
   echo "$version" > "$XDG_CONFIG_HOME/version"
 fi
+# The user's own picture for the button at the left of the bar, if there is one.
+own="$HOME/.local/share/multitool/own/start.png"
+if [ -f "$own" ]; then
+  sed "s|^Icon=.*|Icon=$own|" /usr/share/applications/multitool-home.desktop > "$XDG_CONFIG_HOME/home.desktop"
+  sed -i "s|^apps.1.desktop=.*|apps\\1\\desktop=$XDG_CONFIG_HOME/home.desktop|" "$XDG_CONFIG_HOME/lxqt/panel.conf"
+fi
 if command -v dbus-update-activation-environment >/dev/null; then dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME; fi
 
 xsetroot -solid '#e8f2f8' -cursor_name left_ptr

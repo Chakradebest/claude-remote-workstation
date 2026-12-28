@@ -32,7 +32,7 @@ pub struct App {
 fn places() -> Vec<PathBuf> {
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default());
     // The user's own come first and win over the system's.
-    vec![home.join(".local/share/applications"), "/usr/local/share/applications".into(), "/usr/share/applications".into(), "/var/lib/snapd/desktop/applications".into()]
+    vec![home.join(".local/share/applications"), "/usr/local/share/applications".into(), "/usr/share/applications".into(), home.join(".local/share/flatpak/exports/share/applications"), "/var/lib/flatpak/exports/share/applications".into(), "/var/lib/snapd/desktop/applications".into()]
 }
 
 /// Splits a command line as the desktop entry rules say, and leaves out placeholders for files.
@@ -122,7 +122,7 @@ fn read_all() -> Vec<App> {
 
 pub fn start(id: &str) -> Result<(), String> {
     if let Some(name) = id.strip_prefix("get-").and_then(|name| offers().into_iter().find(|offer| *offer == name)) {
-        return spawn("qterminal", &["-e".into(), format!("{GET_APP} {name}")]).map_err(|e| e.to_string());
+        return in_terminal(name);
     }
     let app = list().into_iter().find(|app| app.id == id).ok_or("This application isn't installed any more.")?;
     let mut words = app.command;
@@ -130,6 +130,14 @@ pub fn start(id: &str) -> Result<(), String> {
         words = ["qterminal".to_string(), "-e".to_string()].into_iter().chain(words).collect();
     }
     spawn(&words[0], &words[1..]).map_err(|e| format!("{} didn't start. {e}", app.name))
+}
+
+/// Installs or removes in a window of its own. Only for words that were checked before.
+pub fn in_terminal(words: &str) -> Result<(), String> {
+    if !Path::new(GET_APP).is_file() {
+        return Err("This works in HackOS only.".into());
+    }
+    spawn("qterminal", &["-e".into(), format!("{GET_APP} {words}")]).map_err(|e| e.to_string())
 }
 
 pub fn spawn(program: &str, arguments: &[String]) -> std::io::Result<()> {
@@ -142,8 +150,10 @@ pub fn spawn(program: &str, arguments: &[String]) -> std::io::Result<()> {
 
 /// The icon's picture and type.
 pub fn icon(id: &str) -> Option<(&'static str, Vec<u8>)> {
-    let app = list().into_iter().find(|app| app.id == id)?;
-    let path = if app.icon.starts_with('/') { PathBuf::from(&app.icon) } else { find_icon(&app.icon)? };
+    picture(&list().into_iter().find(|app| app.id == id)?.icon)
+}
+pub fn picture(icon: &str) -> Option<(&'static str, Vec<u8>)> {
+    let path = if icon.starts_with('/') { PathBuf::from(icon) } else { find_icon(icon)? };
     let kind = match path.extension()?.to_str()? { "svg" => "image/svg+xml", "png" => "image/png", _ => return None };
     fs::read(path).ok().filter(|bytes| bytes.len() < 1024 * 1024).map(|bytes| (kind, bytes))
 }
@@ -153,9 +163,10 @@ fn find_icon(icon: &str) -> Option<PathBuf> {
         return None;
     }
     let home = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share/icons");
+    let flatpak = PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share/flatpak/exports/share/icons");
     let sizes = ["scalable", "64x64", "64", "48x48", "48", "128x128", "256x256", "512x512", "1024x1024", "32x32", "32"];
     for theme in ["Papirus", "breeze", "hicolor", "Humanity", "Adwaita", "gnome"] {
-        for root in [home.clone(), "/usr/share/icons".into()] {
+        for root in [home.clone(), "/usr/share/icons".into(), flatpak.clone(), "/var/lib/flatpak/exports/share/icons".into()] {
             for size in sizes {
                 for file in [format!("{icon}.svg"), format!("{icon}.png")] {
                     // Themes differ in what comes first: the size or the kind.

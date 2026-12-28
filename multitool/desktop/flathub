@@ -1,0 +1,89 @@
+#!/usr/bin/python3 -I
+"""Asks flathub.org, the application library, what it has. One question as JSON on standard
+input, one answer as JSON on standard output. Pictures go to the folder given as argument."""
+import json, os, re, socket, ssl, sys, urllib.error, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+API = "https://flathub.org/api/v2/"
+ID = re.compile(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){2,}")
+
+
+def fetch(url, body=None, limit=4_000_000):
+    request = urllib.request.Request(url, None if body is None else json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "Multitool"})
+    with urllib.request.urlopen(request, timeout=15) as answer:
+        return answer.read(limit)
+
+
+def picture(folder, app, url):
+    path = os.path.join(folder, app + ".png")
+    if os.path.exists(path) or not str(url).startswith("https://dl.flathub.org/"):
+        return
+    try:
+        data = fetch(url, limit=500_000)
+        if data.startswith(b"\x89PNG"):
+            with open(path + ".part", "wb") as file:
+                file.write(data)
+            os.replace(path + ".part", path)
+    except (OSError, ValueError):
+        pass
+
+
+def listing(ask, folder):
+    page = max(1, int(ask.get("page", 1)))
+    query, group = str(ask.get("query", "")).strip()[:100], str(ask.get("group", ""))
+    if query:
+        answer = fetch(API + "search", {"query": query, "filters": [], "page": page, "hits_per_page": 24})
+    else:
+        where = "category/" + urllib.parse.quote(group, safe="") if group else "popular"
+        answer = fetch(API + f"collection/{where}?page={page}&per_page=24")
+    answer = json.loads(answer)
+    hits = [hit for hit in answer["hits"] if ID.fullmatch(hit.get("app_id") or "") and "x86_64" in (hit.get("arches") or ["x86_64"])]
+    os.makedirs(folder, exist_ok=True)
+    with ThreadPoolExecutor(8) as workers:
+        list(workers.map(lambda hit: picture(folder, hit["app_id"], hit.get("icon")), hits))
+    return {"more": page < (answer.get("totalPages") or 1), "apps": [{"id": hit["app_id"], "name": hit.get("name") or hit["app_id"], "about": hit.get("summary") or "", "by": hit.get("developer_name") or "",
+             "verified": bool(hit.get("verification_verified")), "free": bool(hit.get("is_free_license"))} for hit in hits]}
+
+
+def details(app):
+    if not ID.fullmatch(app):
+        raise ValueError
+    found = json.loads(fetch(API + "summary/" + app))
+    about = found.get("metadata") or {}
+    rights = about.get("permissions") or {}
+    files, shared = rights.get("filesystems") or [], rights.get("shared") or []
+    allowed = []
+    if any(place.split(":")[0] in ("host", "home") for place in files):
+        allowed.append("Read and change your files")
+    elif files:
+        allowed.append("Use some of your folders")
+    if "network" in shared:
+        allowed.append("Use the network")
+    if "all" in (rights.get("devices") or []):
+        allowed.append("Use devices such as the camera and USB")
+    # The shared parts it needs, which several applications use together.
+    runtime = about.get("runtime") or ""
+    places = [os.path.expanduser("~/.local/share/flatpak/runtime"), "/var/lib/flatpak/runtime"]
+    here = any(os.path.isdir(os.path.join(place, runtime)) for place in places) if runtime else True
+    shared_size = 0 if here else (about.get("runtimeInstalledSize") or 0) + 500_000_000
+    return {"download": found.get("download_size") or 0, "size": found.get("installed_size") or 0, "shared": shared_size, "old": bool(about.get("runtimeIsEol")), "allowed": allowed}
+
+
+def reason(problem):
+    if isinstance(problem, urllib.error.HTTPError):
+        return "Flathub has nothing under this name." if problem.code == 404 else f"Flathub answered with an error ({problem.code}). Try again later."
+    inner = getattr(problem, "reason", problem)
+    if isinstance(inner, socket.gaierror):
+        return "Names can't be looked up (a DNS problem). Join a Wi-Fi network, or open Network, choose Check connection and follow its advice."
+    if isinstance(inner, ssl.SSLError):
+        return "The secure connection was refused. Check the date and time in Settings."
+    if isinstance(inner, (OSError, TimeoutError)):
+        return "Flathub can't be reached. Check the internet connection."
+    return "Flathub's answer couldn't be read."
+
+
+try:
+    ask = json.load(sys.stdin)
+    print(json.dumps(details(str(ask["id"])) if "id" in ask else listing(ask, sys.argv[1])))
+except Exception as problem:
+    print(json.dumps({"error": reason(problem)}))

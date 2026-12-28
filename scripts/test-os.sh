@@ -12,6 +12,7 @@ desktop-file-validate /usr/share/applications/multitool*.desktop && ok "upgrades
 sudo grep -q multitool-session /var/lib/sddm/state.conf && ok "the login screen offers it first" || miss "login screen"
 Xvfb :7 -screen 0 1366x768x24 >/dev/null 2>&1 & sleep 2
 greeter=$(command -v sddm-greeter-qt6 || command -v sddm-greeter); timeout 9 "$greeter" --test-mode --theme /usr/share/sddm/themes/lubuntu >/tmp/greeter.txt 2>&1 & shot login 7; sleep 3
+mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.local/share/multitool/own"; convert -size 1366x768 gradient:'#7fb6d6'-'#f3d9c4' "$HOME/Pictures/Wallpapers/test 1.jpg"; convert -size 256x256 xc:'#ec3750' "$HOME/.local/share/multitool/own/start.png"
 dbus-run-session -- /usr/bin/multitool-session & session=$!
 wait_for 80 xdotool search --onlyvisible --class '^multitool$' || bad "the Multitool window"
 ok "the session starts and opens the Multitool"
@@ -50,9 +51,26 @@ echo | bash $get routerdeck >/tmp/routerdeck.txt 2>&1; [ -z "$(offers)" ] && ok 
 router=$(curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys; print(next((a["id"] for a in json.load(sys.stdin)["apps"] if "router" in a["id"].lower()), ""))')
 post apps/start "{\"id\":\"$router\"}"; echo; wait_for 60 xdotool search --onlyvisible --name RouterDeck && ok "RouterDeck opens ($router)" || miss "opening RouterDeck"
 shot routerdeck 8; pkill -f -i routerdeck; sleep 1; multitool home; shot home-complete 11
+# The library of applications, from its search to starting one and removing it.
+ask() { post market/ask "$1" | python3 -c "import json,sys; d=json.load(sys.stdin); $2"; }
+state() { curl -s -b "multitool=$key" $at/api/market | python3 -c "import json,sys; d=json.load(sys.stdin); $1"; }
+[ "$(ask '{"query":"localsend"}' 'print(d["apps"][0]["id"])')" = org.localsend.localsend_app ] && ok "finds LocalSend at Flathub" || miss "searching: $(post market/ask '{"query":"localsend"}' | head -c 200)"
+[ "$(curl -s -o /dev/null -w '%{http_code}' -b "multitool=$key" $at/shelf/flathub/org.localsend.localsend_app)" = 200 ] && ok "shows its picture" || miss "picture"
+for group in "" game network audiovideo graphics office education development utility; do ask "{\"group\":\"$group\"}" 'assert len(d["apps"]) > 10' || miss "group $group"; done
+ask '{"id":"org.localsend.localsend_app"}' 'print("    LocalSend:", d)'
+post market/act '{"from":"flathub","id":"a.b.c; touch /tmp/x","action":"install"}' | grep -q "isn't known" && post market/act '{"from":"ubuntu","id":"openbox","action":"remove"}' | grep -q "isn't known" && ok "only applications from the lists are accepted" || miss "names"
+for name in $(state 'print(*[a["id"] for a in d["ubuntu"]])'); do apt-cache policy $name | grep -q 'Candidate: [0-9]' || miss "Ubuntu doesn't have $name"; done
+before=$(df --output=used -BM / | tail -1); echo | bash $get install flathub org.localsend.localsend_app >/tmp/flathub.txt 2>&1; [ "$(state 'print(d["flathub"][0]["name"])')" = LocalSend ] && ok "installs LocalSend (disk: $before before, $(df --output=used -BM / | tail -1) after)" || { miss "installing LocalSend"; tail -15 /tmp/flathub.txt; }
+post market/act '{"from":"flathub","id":"org.localsend.localsend_app","action":"open"}'; wait_for 90 xdotool search --onlyvisible --name LocalSend && ok "LocalSend opens" || miss "opening LocalSend"
+shot localsend 6; flatpak kill org.localsend.localsend_app; sleep 1
+yes | bash $get install ubuntu mpv >/tmp/mpv.txt 2>&1; [ "$(state 'print([a["installed"] for a in d["ubuntu"] if a["id"]=="mpv"][0])')" = True ] && ok "installs mpv from Ubuntu" || { miss "mpv"; tail -8 /tmp/mpv.txt; }
+yes | bash $get remove ubuntu openbox 2>&1 | grep -q "It stays" && dpkg -s openbox >/dev/null && ok "never removes what the desktop needs" || miss "removing openbox"
+yes | bash $get remove ubuntu mpv >/dev/null 2>&1; dpkg -s mpv 2>/dev/null | grep -q 'ok installed' && miss "removing mpv"
+[ "$(curl -s -b "multitool=$key" $at/api/wallpapers)" = '["test 1.jpg"]' ] && [ "$(curl -s -o /dev/null -w '%{http_code}' -b "multitool=$key" "$at/wallpaper/test%201.jpg")" = 200 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' -b "multitool=$key" "$at/wallpaper/..%2F..%2F.bashrc")" = 404 ] && ok "lists wallpapers, and only those" || miss "wallpapers"
 # Every page, clicked in the real window.
-y=39; for page in home dashboard hardware wifi saved bluetooth network inventory website assessments reports help; do xdotool mousemove 90 $y click 1; shot "page-$page" 1.5; y=$((y+38)); done
+multitool home; sleep 2; y=39; for page in home market dashboard hardware wifi saved bluetooth network inventory website assessments reports help; do case $page in dashboard|wifi|inventory|help) y=$((y+11)) ;; esac; xdotool mousemove 90 $y click 1; shot "page-$page" $([ $page = market ] && echo 9 || echo 1.5); y=$((y+38)); done
 xdotool mousemove 90 688 click 1; shot page-settings 1.5
+echo | bash $get remove flathub org.localsend.localsend_app >/tmp/out.txt 2>&1; [ "$(state 'print(len(d["flathub"]))')" = 0 ] && ok "removes LocalSend (disk: $(df --output=used -BM / | tail -1))" || { miss "removing LocalSend"; tail -8 /tmp/out.txt; }
 echo "    memory in use: $(free -m | awk '/^Mem/{print $3}') MB; the Multitool: $(ps -o rss= -C multitool | awk '{s+=$1} END {print s/1024}') MB; its window: $(own=0; for p in $(pgrep -f firefox); do own=$((own + $(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup 2>/dev/null || echo 0))); done; echo $((own/1024))) MB in $(pgrep -fc firefox) processes"
 post control '{"set":"power","value":"leave"}'; wait_for 20 sh -c "! kill -0 $session" && ok "logging out ends the session" || miss "logging out"
 sleep 1; pgrep -x multitool >/dev/null && miss "the Multitool is still running" || ok "nothing keeps running afterwards"

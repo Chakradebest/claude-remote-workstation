@@ -301,7 +301,7 @@ pub fn abilities() -> Vec<Ability> {
         ability("2.4 GHz Wi-Fi", if wifi.is_none() { Some(false) } else { bands.map(|b| b.0) }, if radio.is_some() { "Reaches further, but is often crowded".into() } else { needs_iw() }),
         ability("5 GHz Wi-Fi", if wifi.is_none() { Some(false) } else { bands.map(|b| b.1) }, if radio.is_some() { "Faster and quieter, but reaches less far".into() } else { needs_iw() }),
         ability("Wi-Fi 5 or newer", if wifi.is_none() { Some(false) } else { bands.map(|b| b.2 >= 5) }, bands.map_or_else(needs_iw, |b| format!("This card is Wi-Fi {}. Only another card could change that", b.2))),
-        ability("Wi-Fi monitor mode", if wifi.is_none() { Some(false) } else { modes("monitor") }, if radio.is_some() { "What the driver says. The Multitool doesn't use it".into() } else { needs_iw() }),
+        ability("Wi-Fi monitor mode", if wifi.is_none() { Some(false) } else { modes("monitor") }, if radio.is_some() { "What the driver says. HackOS doesn't use it".into() } else { needs_iw() }),
         ability("Hosting a Wi-Fi network", if wifi.is_none() { Some(false) } else { modes("AP") }, if radio.is_some() { "What the driver says".into() } else { needs_iw() }),
         ability("Ethernet", Some(ethernet.is_some()), ethernet.map(|port| format!("{}, driver {}", name(port), link(port.join("device/driver")).unwrap_or_default())).unwrap_or("No port found".into())),
         ability("Bluetooth", Some(!bluetooth.is_empty()), bluetooth.first().map(|path| name(path)).unwrap_or("No running adapter found".into())),

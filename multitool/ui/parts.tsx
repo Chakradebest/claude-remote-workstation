@@ -6,6 +6,12 @@ import { get, post, type Assessment, type Finding, type Job, type Kind, type Not
 export const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
 export const NAMES: Record<Kind, string> = { wifi: "Wi-Fi survey", bluetooth: "Bluetooth inventory", network: "Connection check", inventory: "Network inventory", website: "Website check" };
 
+/** A picture from the folder for own pictures, or what comes with the system. */
+export function Own({ name, className, children }: { name: string; className?: string; children?: ReactNode }) {
+  const [missing, setMissing] = useState(false);
+  return missing ? <>{children}</> : <img className={className} src={`/own/${name}`} alt="" onError={() => setMissing(true)} />;
+}
+
 /** Answers from before. A page opens with them at once, and refreshes behind them. */
 const known = new Map<string, unknown>();
 export function prepare(...paths: string[]) {

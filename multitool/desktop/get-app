@@ -36,5 +36,39 @@ routerdeck() {
   echo; echo "  RouterDeck is installed. Open it with Routers on the home screen."
 }
 
-case $1 in brave|routerdeck) "$1" ;; *) stop "Use: get-app brave, or get-app routerdeck" ;; esac
+flathub_app() { [[ $1 =~ ^[A-Za-z0-9_][A-Za-z0-9_-]*(\.[A-Za-z0-9_-]+)+$ ]] || stop "This isn't the name of an application."; }
+flathub_in() {
+  flathub_app "$1"; echo; echo "  Install $1 from Flathub"; echo; clock
+  if ! command -v flatpak >/dev/null; then
+    echo "  The part that runs Flathub's applications comes first. This is needed once. Type your password if asked."; echo
+    sudo apt-get update && sudo apt-get install -y flatpak || stop "It couldn't be installed. See the messages above."
+  fi
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || stop "Flathub can't be reached. Join a Wi-Fi network first, and check the clock."
+  flatpak install --user -y flathub "$1" || stop "It couldn't be installed. See the messages above."
+  echo; echo "  Installed. It appears on the home screen within a few seconds."
+}
+flathub_out() {
+  flathub_app "$1"; echo; echo "  Remove $1"; echo
+  flatpak uninstall --user -y "$1" || stop "It couldn't be removed. See the messages above."
+  flatpak uninstall --user --unused -y; echo; echo "  Removed, with shared parts that nothing else needs."
+}
+ubuntu_in() {
+  echo; echo "  Install $1 from Ubuntu"; echo; clock; echo "  Type your password if asked. If more is needed with it, you are asked first."; echo
+  sudo apt-get update && sudo apt-get install --no-install-recommends "$1" || stop "It wasn't installed. See the messages above."
+  echo; echo "  Installed. It appears on the home screen within a few seconds."
+}
+ubuntu_out() {
+  echo; echo "  Remove $1"; echo
+  # Never something the desktop itself needs.
+  apt-get -s remove "$1" 2>/dev/null | grep -qE '^Remv (openbox|lxqt|lubuntu|pcmanfm|qterminal|nm-tray|network-manager|sddm|firefox)' && stop "The desktop needs this. It stays."
+  sudo apt-get remove "$1" || stop "It wasn't removed. See the messages above."
+  echo; echo "  Removed."
+}
+
+case "$1 $2" in
+  "brave "|"routerdeck ") "$1" ;;
+  "install flathub") flathub_in "$3" ;; "remove flathub") flathub_out "$3" ;;
+  "install ubuntu"|"remove ubuntu") [[ $3 =~ ^[a-z0-9][a-z0-9.+-]+$ ]] || stop "This isn't the name of an application."; if [ "$1" = install ]; then ubuntu_in "$3"; else ubuntu_out "$3"; fi ;;
+  *) stop "Use: get-app brave, get-app routerdeck, or get-app install|remove flathub|ubuntu NAME" ;;
+esac
 finish 0

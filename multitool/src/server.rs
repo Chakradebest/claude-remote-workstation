@@ -4,7 +4,7 @@
 use crate::assess::{self, Assessment};
 use crate::jobs::{Jobs, Order};
 use crate::store::{self, Store};
-use crate::{apps, bluetooth, control, hardware, net, report, run, shell};
+use crate::{apps, bluetooth, control, hardware, market, net, own, report, run, shell, wallpaper};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::fs;
@@ -186,7 +186,7 @@ impl Tool {
         let cookie = request.header("cookie").split(';').find_map(|part| part.trim().strip_prefix("multitool=")).unwrap_or_default();
         let origin = request.header("origin");
         if !same(cookie, &self.key) || !(origin.is_empty() || origin == format!("http://{own}")) {
-            return respond(&stream, "403 Forbidden", "text/plain; charset=utf-8", "", "Open the Multitool from the menu.".as_bytes());
+            return respond(&stream, "403 Forbidden", "text/plain; charset=utf-8", "", "Open HackOS from the menu.".as_bytes());
         }
         self.seen.store(uptime(), Ordering::SeqCst);
         if request.method == "GET"
@@ -194,11 +194,19 @@ impl Tool {
         {
             return respond(&stream, "200 OK", kind, "", bytes);
         }
-        if request.method == "GET"
-            && let Some(id) = request.path.strip_prefix("/icon/")
-        {
-            // Pictures come from this computer's own icon folders. As images, they can't run anything.
-            return match apps::icon(&unescape(id)) {
+        // Pictures from this computer's own folders. As images, they can't run anything.
+        let picture = match request.path.trim_start_matches('/').split_once('/') {
+            Some(("icon", id)) => {
+                let id = unescape(id);
+                Some(own::for_app(&id).or_else(|| apps::icon(&id)))
+            },
+            Some(("shelf", id)) => Some(market::picture(&unescape(id))),
+            Some(("own", name)) => Some(own::read(name)),
+            Some(("wallpaper", name)) => Some(wallpaper::read(&unescape(name))),
+            _ => None,
+        };
+        if let Some(picture) = picture.filter(|_| request.method == "GET") {
+            return match picture {
                 Some((kind, bytes)) => respond(&stream, "200 OK", kind, "Cache-Control: private, max-age=86400\r\n", &bytes),
                 None => respond(&stream, "404 Not Found", "text/plain", "", b""),
             };
@@ -232,6 +240,17 @@ impl Tool {
                     id: String,
                 }
                 apps::start(&body::<Start>(request)?.id).map(|()| Value::Null).map_err(wrong)
+            }
+            ("GET", ["market"]) => Ok(market::state()),
+            ("POST", ["market", "ask"]) => market::ask(&body::<Value>(request)?).map_err(wrong),
+            ("POST", ["market", "act"]) => market::act(&body(request)?).map(|()| Value::Null).map_err(wrong),
+            ("GET", ["wallpapers"]) => Ok(json!(wallpaper::list())),
+            ("POST", ["names"]) => {
+                #[derive(Deserialize)]
+                struct Names {
+                    public: bool,
+                }
+                control::name_servers(body::<Names>(request)?.public).map(|()| Value::Null).map_err(wrong)
             }
             ("GET", ["control"]) => Ok(control::state()),
             ("POST", ["control"]) => control::change(body(request)?).map(|()| Value::Null).map_err(wrong),

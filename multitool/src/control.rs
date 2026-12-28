@@ -113,6 +113,17 @@ pub fn saved() -> Vec<Value> {
     all
 }
 
+/// Name servers of the network in use: well-known public ones, or its own again. For networks
+/// whose own server doesn't answer, such as some hotspots.
+pub fn name_servers(public: bool) -> Result<(), String> {
+    let list = run::text("nmcli", &["-t", "-f", "UUID,TYPE,DEVICE", "connection", "show", "--active"]).unwrap_or_default();
+    let ports: Vec<Vec<&str>> = list.lines().map(|line| line.split(':').collect::<Vec<_>>()).filter(|part| part.len() == 3).collect();
+    let part = ["802-11-wireless", "802-3-ethernet"].iter().find_map(|kind| ports.iter().find(|part| part[1] == *kind)).ok_or("Join a network first.")?;
+    let (four, six, own) = if public { ("1.1.1.1 9.9.9.9", "2606:4700:4700::1111", "yes") } else { ("", "", "no") };
+    done(run("nmcli", &["connection", "modify", "uuid", part[0], "ipv4.dns", four, "ipv4.ignore-auto-dns", own, "ipv6.dns", six, "ipv6.ignore-auto-dns", own], b"", LIMIT, None), "The name servers couldn't be changed.")?;
+    done(run("nmcli", &["device", "reapply", part[2]], b"", LIMIT, None), "It is saved, and works after you reconnect.")
+}
+
 /// Only what `saved` lists: other connections, such as the cable's, can't be reached here.
 fn known(id: &str) -> Result<(), String> {
     if saved().iter().any(|item| item["id"] == id) { Ok(()) } else { Err("This network isn't saved any more.".into()) }

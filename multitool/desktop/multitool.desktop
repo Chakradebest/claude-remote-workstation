@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Multitool
+Name=HackOS
 Comment=Hardware and network diagnostics
 Exec=/usr/bin/multitool
 Icon=multitool

@@ -118,3 +118,67 @@ figure { margin: 0 0 20px; }
 /* Applications further down are drawn only when they come into view. */
 .app-group { content-visibility: auto; contain-intrinsic-size: auto 130px; }
 main { scroll-behavior: auto; overscroll-behavior: contain; }
+
+/* The sidebar in groups. */
+.sidebar li.first { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); }
+
+/* Home. Text sits on cards, so it stays readable on every picture. */
+.paper { position: fixed; inset: 0; z-index: -1; background: center / cover no-repeat; animation: appear-paper 260ms var(--ease-out); }
+@keyframes appear-paper { from { opacity: 0; } }
+.home-top { display: flex; flex-direction: column; padding-bottom: 4px; }
+.home-time time { display: block; font-size: 3.5rem; font-weight: 300; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.home-time h1 { margin-top: 10px; font-size: 1.25rem; }
+.home-card { margin-top: 20px; }
+.home-card > h2, .home-card .apps-head h2 { margin-bottom: 10px; font-size: 1rem; }
+.home-card .apps-head { margin: 0; }
+.pinned button { border-radius: 14px; box-shadow: 0 1px 2px rgb(20 50 70 / 0.08); }
+.pinned img { width: 36px; height: 36px; }
+.tools { border-radius: 14px; }
+.tools svg:first-child { box-sizing: content-box; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.app-group ul { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); }
+.app-letter { width: 48px; height: 48px; border-radius: 12px; }
+
+.on-picture .home-top { min-height: 21rem; }
+.on-picture .home-time, .on-picture .home-card { background: color-mix(in srgb, var(--canvas) 90%, transparent); border: 1px solid color-mix(in srgb, var(--surface) 60%, transparent); border-radius: 18px; }
+.on-picture .home-time { padding: 18px 26px 16px 22px; }
+.on-picture .home-card { padding: 18px 20px 20px; }
+.on-picture .home-status { gap: 8px; margin: 12px 0 0; }
+.on-picture .home-status button, .on-picture .home-head > :last-child button:not([role]) { background: color-mix(in srgb, var(--canvas) 90%, transparent); }
+.on-picture .home-status button { padding: 6px 14px; border-radius: 99px; }
+.on-picture .pinned { margin-top: auto; padding-top: 22px; }
+
+/* Get apps. */
+.shelf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 14px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.chips button { padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); transition: background-color var(--quick); }
+.chips button:hover { background: var(--hover); }
+.chips [aria-pressed="true"] { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); gap: 10px; margin: 12px 0 16px; transition: opacity var(--quick); }
+.shelf.waiting { opacity: 0.55; }
+.shelf > li { display: flex; align-items: center; gap: 14px; min-height: 80px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); content-visibility: auto; contain-intrinsic-size: auto 80px; }
+.shelf img { flex: none; object-fit: contain; }
+.shelf .app-letter { flex: none; }
+.shelf div { flex: 1; min-width: 0; }
+.shelf strong { display: flex; align-items: center; gap: 5px; }
+.shelf strong svg { flex: none; width: 15px; height: 15px; color: var(--accent); }
+.shelf small { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.shelf-acts { display: flex; gap: 4px; }
+.line { display: block; }
+
+.papers { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 10px; max-height: 24rem; margin-top: 10px; padding: 4px; overflow-y: auto; border: 0; }
+.papers label { position: relative; display: block; aspect-ratio: 16 / 9; cursor: pointer; }
+.papers input { position: absolute; inset: 0; opacity: 0; }
+.papers img, .papers span { display: grid; place-items: center; width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.papers input:checked + * { outline: 3px solid var(--accent); outline-offset: 1px; }
+.papers input:focus-visible + * { outline: 3px solid var(--text); outline-offset: 1px; }
+
+/* The user's own pictures. */
+:root { --font-display: "Phantom Sans 0.7", Inter, "Noto Sans", Ubuntu, system-ui, sans-serif; }
+.brand, .home-time time { font-family: var(--font-display); }
+.home-top { position: relative; }
+.home-flag { position: absolute; top: -20px; right: 64px; width: 15rem; pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 700; }
+.brand img { width: 24px; height: 24px; border-radius: 6px; }
+.sticker { display: block; width: 130px; height: 130px; margin: 12px 0; object-fit: contain; }
+.sticker.corner { float: right; margin: 48px 0 0 20px; }
+@media (max-width: 1000px) { .home-flag, .sticker.corner { display: none; } }

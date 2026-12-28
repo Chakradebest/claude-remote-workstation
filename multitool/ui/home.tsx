@@ -1,9 +1,9 @@
-import { Bluetooth, CircleHelp, Download, ChevronRight, Cpu, Globe, LogOut, Moon, Network, Power, Radar, RotateCcw, Router, Search, Wifi } from "lucide-react";
+import { Bluetooth, CircleHelp, Download, ChevronRight, Cpu, Globe, LayoutGrid, LogOut, Moon, Network, Power, Radar, RotateCcw, Router, Search, Settings as SettingsIcon, Wifi } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button, Confirm, Menu } from "../../src/ui";
 import { get, post, type Health, type Network as Networks } from "./api";
 import type { Go } from "./main";
-import { useAnswer } from "./parts";
+import { Own, useAnswer } from "./parts";
 
 interface App { id: string; name: string; about: string; group: string }
 const TOOLS = [
@@ -31,7 +31,7 @@ export function PowerMenu() {
 
 function AppIcon({ app }: { app: App }) {
   const [missing, setMissing] = useState(false);
-  return missing ? <span className="app-letter" aria-hidden>{app.name.slice(0, 1).toUpperCase()}</span> : <img src={`/icon/${encodeURIComponent(app.id)}`} alt="" width={40} height={40} loading="lazy" onError={() => setMissing(true)} />;
+  return missing ? <span className="app-letter" aria-hidden>{app.name.slice(0, 1).toUpperCase()}</span> : <img src={`/icon/${encodeURIComponent(app.id)}`} alt="" width={48} height={48} loading="lazy" onError={() => setMissing(true)} />;
 }
 
 export function HomePage({ go }: { go: Go }) {
@@ -65,8 +65,12 @@ export function HomePage({ go }: { go: Go }) {
   const weak = battery && battery.percent <= 5;
   return (
     <>
+      <section className="home-top">
+      <Own name="flag" className="home-flag" />
       <header className="home-head">
-        <div>
+        <div className="home-time">
+          <span className="brand"><Own name="start"><img src="/app.svg" alt="" /></Own>HackOS</span>
+          <time>{now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>
           <h1>{hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}</h1>
           <p>{now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
         </div>
@@ -81,16 +85,22 @@ export function HomePage({ go }: { go: Go }) {
       {!words.length && (pinned.length > 0 || apps.data?.offers.includes("brave")) && (
         <ul className="pinned" aria-label="Favorites">
           {pinned.map((app) => <li key={app.id}><button type="button" onClick={() => void start(app)}><AppIcon app={app} /><span>{app.name}</span></button></li>)}
+          <li><button type="button" onClick={() => go("market")}><Own name="store"><LayoutGrid aria-hidden /></Own><span>Get apps</span></button></li>
+          <li><button type="button" onClick={() => go("settings")}><Own name="settings"><SettingsIcon aria-hidden /></Own><span>Settings</span></button></li>
           {apps.data?.offers.includes("brave") && <li><button type="button" onClick={() => void start({ id: "get-brave" })}><Download aria-hidden /><span>Get Brave<small>The browser. Needs internet and your password</small></span></button></li>}
         </ul>
       )}
-      <h2 className="next">Tools</h2>
+      </section>
+      <section className="home-card">
+      <h2>Tools</h2>
       <ul className="tools">
         {TOOLS.map(({ page, name, text, icon: Icon }) => <li key={page}><button type="button" onClick={() => go(page)}><Icon aria-hidden /><span><strong>{name}</strong><small>{text}</small></span><ChevronRight aria-hidden /></button></li>)}
         {(router || canGetRouter) && <li><button type="button" onClick={() => void start({ id: router ? router.id : "get-routerdeck" })}>{router ? <Router aria-hidden /> : <Download aria-hidden />}<span><strong>Routers</strong><small>{router ? "Set up and protect them with RouterDeck" : "Get RouterDeck. Needs internet and your password"}</small></span><ChevronRight aria-hidden /></button></li>}
         <li><button type="button" onClick={() => go("help")}><CircleHelp aria-hidden /><span><strong>Help</strong><small>How everything works</small></span><ChevronRight aria-hidden /></button></li>
       </ul>
+      </section>
 
+      <section className="home-card">
       <div className="apps-head">
         <h2>Applications</h2>
         <label className="search"><Search aria-hidden /><input type="search" placeholder="Search applications" aria-label="Search applications" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && shown[0]) void start(shown[0]); }} /></label>
@@ -103,6 +113,7 @@ export function HomePage({ go }: { go: Go }) {
           <ul>{shown.filter((app) => app.group === group).map((app) => <li key={app.id}><button type="button" title={app.about} onClick={() => void start(app)}><AppIcon app={app} /><span>{app.name}</span></button></li>)}</ul>
         </section>
       ))}
+      </section>
     </>
   );
 }

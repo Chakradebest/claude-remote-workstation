@@ -7,12 +7,15 @@ mod control;
 mod hardware;
 mod inventory;
 mod jobs;
+mod market;
 mod net;
+mod own;
 mod report;
 mod run;
 mod server;
 mod shell;
 mod store;
+mod wallpaper;
 mod website;
 mod wifi;
 

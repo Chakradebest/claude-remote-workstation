@@ -28,9 +28,9 @@ async function ask<T>(path: string, options?: RequestInit): Promise<T> {
   try {
     answer = await fetch(`/api/${path}`, options);
   } catch {
-    throw new Problem("The Multitool was closed. Open it again from the menu.");
+    throw new Problem("HackOS was closed. Open it again from the menu.");
   }
-  if (answer.status === 403) throw new Problem("This window is out of date. Open the Multitool again from the menu.");
+  if (answer.status === 403) throw new Problem("This window is out of date. Open HackOS again from the menu.");
   const data = await answer.json();
   if (!answer.ok) throw new Problem(data.error ?? "That didn't work.", data.fields);
   return data as T;

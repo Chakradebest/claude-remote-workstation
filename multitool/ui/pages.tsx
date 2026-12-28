@@ -5,6 +5,7 @@ import type { Settings } from "../../src/core/model";
 import { Button, Confirm, Dialog, Empty, Field, IconButton, PageHeader, Segmented, useErrors } from "../../src/ui";
 import { bytes, duration } from "../../src/ui/format";
 import { Problem, get, post, type Assessment, type Device, type Finding, type Hardware, type Health, type Network, type Notice, type Overview, type RecordInfo, type WifiNetwork } from "./api";
+import { WallpaperSection } from "./market";
 import { ControlSection, JoinDialog } from "./controls";
 import type { Go } from "./main";
 import { At, Findings, History, NAMES, Notices, Runner, SaveReport, Scoped, useAnswer, useCheck, usable, useWork } from "./parts";
@@ -213,6 +214,8 @@ export function NetworkPage() {
   const { data, error } = useAnswer<Network>("network");
   const { record, records, pick, id } = useCheck<{ steps: { name: string; state: string; detail: string; advice: string }[] }>("network");
   const tones: Record<string, string> = { good: "good", warn: "part", bad: "bad", none: "none" };
+  const [said, setSaid] = useState("");
+  const names = (open: boolean) => post("names", { public: open }).then(() => setSaid(open ? "Public name servers are in use. Check the connection again." : "This network's own name servers are in use."), (problem) => setSaid((problem as Error).message));
   return (
     <>
       <PageHeader title="Network" />
@@ -229,6 +232,10 @@ export function NetworkPage() {
       <p>Goes from the plug outward: cable, address, router, names, internet. It sends 20 pings to your own router and asks for three well-known names.</p>
       <Runner kind="network" label="Check connection" />
       <History records={records} id={id} pick={pick} />
+      {record?.data.steps.some((step) => step.name.startsWith("Names") && step.state !== "good") && (
+        <div className="needs"><div><strong>Websites don't open because names can't be looked up</strong><p>This often happens on phone and PC hotspots. This network can use public name servers instead, from Cloudflare and Quad9. They then see which sites are looked up here.</p><Button look="primary" onClick={() => void names(true)}>Use public name servers</Button></div></div>
+      )}
+      <p className="hint" role="status">{said} <Button look="quiet" onClick={() => void names(false)}>Use this network's own name servers</Button></p>
       {record && <ol className="check-steps">{record.data.steps.map((step) => <li key={step.name}><p className="status" data-tone={tones[step.state]}><strong>{step.name}</strong></p><p>{step.detail}</p>{step.advice && <p className="hint">{step.advice}</p>}</li>)}</ol>}
     </>
   );
@@ -390,13 +397,14 @@ export function SettingsPage({ settings, set }: { settings: Settings; set: (chan
           <div className="setting"><span>Mode</span><Segmented label="Mode" value={settings.mode} onChange={(mode) => set({ mode })} options={[{ value: "system", label: "System" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }]} /></div>
           <div className="setting"><span>Theme</span><fieldset className="swatches"><legend className="hidden">Theme</legend>{Object.entries(THEMES).map(([id, theme]) => { const colors = colorsOf(id, dark); return <label key={id}><input type="radio" name="theme" checked={settings.theme === id} onChange={() => set({ theme: id })} /><span className="swatch" style={{ background: colors.canvas }}><i style={{ background: colors.surface }} /><i style={{ background: colors.primary }} /></span>{theme.name}</label>; })}</fieldset></div>
         </section>
+        {data?.desktop && <WallpaperSection />}
         <ControlSection />
         <section>
           <h2>Tools it uses</h2>
-          <p>The Multitool uses programs that come with Lubuntu. Without one, that part doesn't work.</p>
+          <p>HackOS uses programs that come with Lubuntu. Without one, that part doesn't work.</p>
           <ul>{data && ([["wifi", "Wi-Fi", "nmcli"], ["bluetooth", "Bluetooth", "bluetoothctl"], ["network", "Network", "ip and ping"], ["website", "Website", "openssl"]] as const).map(([key, name, program]) => <li key={key} className="status" data-tone={data.tools[key] ? "good" : "bad"}>{name}: {program} {data.tools[key] ? "found" : "missing"}</li>)}</ul>
         </section>
-        <section><h2>About</h2><p>Version {data?.version}. It answers only this computer's own browser, needs no internet except for website checks, and closes itself five minutes after its window. As the desktop, it stays open.</p></section>
+        <section><h2>About</h2><p>HackOS, version {data?.version}. It answers only this computer's own browser, needs no internet except for website checks, and closes itself five minutes after its window. As the desktop, it stays open.</p></section>
       </div>
     </>
   );

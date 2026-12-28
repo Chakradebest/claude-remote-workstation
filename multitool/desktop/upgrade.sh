@@ -1,5 +1,5 @@
 #!/bin/bash
-# Turns Lubuntu into the Multitool OS: its own light desktop on top of the same system.
+# Turns Lubuntu into HackOS: its own light desktop on top of the same system.
 #   bash install-multitool-os.sh           upgrade, or update
 #   bash install-multitool-os.sh remove    back to Lubuntu's own desktop
 file="$0"; version=@VERSION@; sum=@SUM@
@@ -18,7 +18,7 @@ sed '1,/^__PACKAGE__$/d' "$file" | base64 -d > "$work/multitool-os.deb" 2>/dev/n
 [ "$(sha256sum "$work/multitool-os.deb" | cut -d' ' -f1)" = "$sum" ] || stop "this file is damaged. Send it again."
 cat <<TEXT
 
-  Multitool OS $version
+  HackOS $version
 
   This adds a new desktop and makes it the first choice at the login screen.
   Lubuntu itself, your files, applications and settings stay as they are.
@@ -28,8 +28,10 @@ cat <<TEXT
   Type this computer's password. Nothing shows while you type.
 
 TEXT
+# The system stops waiting for a password after some minutes. It is asked for again then.
+for try in 1 2 3 4 5 6 7 8; do sudo -v && break; [ $try = 8 ] && stop "the password wasn't accepted. Nothing was changed."; echo; echo "  That took too long or wasn't right. Please type it again."; done
 sudo dpkg -i "$work/multitool-os.deb" || stop "the package couldn't be installed. Undo it with: bash install-multitool-os.sh remove"
 # The earlier copy for this user only would open instead of the new one.
 rm -f "$HOME/.local/bin/multitool" "$HOME/.local/share/applications/multitool.desktop" "$HOME/.local/share/icons/hicolor/scalable/apps/multitool.svg"
 pkill -u "$(id -u)" -x multitool 2>/dev/null
-echo; echo "  Done. Save your work, then log out or restart. The login screen offers Multitool first."
+echo; echo "  Done. Save your work, then log out or restart. The login screen offers HackOS first."

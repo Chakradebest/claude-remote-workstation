@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=Multitool
+Name=HackOS
 Comment=A light desktop for hardware and network diagnostics
 Exec=/usr/bin/multitool-session
 TryExec=/usr/bin/multitool-session

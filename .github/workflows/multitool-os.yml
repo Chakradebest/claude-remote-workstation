@@ -1,14 +1,14 @@
 name: Multitool OS
 on:
   push:
-    branches: [main, multitool-os, help-and-routers]
+    branches: [main, multitool-os, app-store]
     paths: [multitool/**, src/ui/**, src/styles/**, scripts/test-os.sh, .github/workflows/multitool-os.yml]
 permissions:
   contents: read
 jobs:
   os:
     runs-on: ubuntu-26.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
