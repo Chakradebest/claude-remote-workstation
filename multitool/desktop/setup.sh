@@ -12,7 +12,6 @@ sed '1,/^__KIT__$/d' "$0" | tar -xJ -C "$kit" 2>/dev/null || stop "this file is 
 missed=(); part() { echo; echo "  == $1"; echo; }
 echo; echo "  HackOS setup"; echo
 echo "  Free space: $(df -h --output=avail "$HOME" | tail -1 | tr -d ' '). The password is asked once. Nothing shows while you type."
-if ! timeout 8 bash -c 'echo > /dev/tcp/deb.debian.org/443' 2>/dev/null; then echo "  There is no internet, so HackOS is set up now, and the applications are skipped. Run this again later for them."; offline=yes; fi
 echo
 for try in 1 2 3 4 5 6 7 8; do sudo -v && break; [ $try = 8 ] && stop "the password wasn't accepted. Nothing was changed."; echo "  Please type it again."; done
 ( while sleep 50; do sudo -n -v 2>/dev/null || exit; done ) & alive=$!
@@ -31,6 +30,9 @@ fi
 if [ -d "$kit/config" ]; then grep -rlF '@HOME@' "$kit/config" | while read -r file; do sed -i "s|@HOME@|$HOME|g" "$file"; done; cp -r "$kit/config/." "$HOME/.config/multitool-os/"; fi
 [ -s "$kit/zone" ] && sudo timedatectl set-timezone "$(cat "$kit/zone")" 2>/dev/null
 
+# HackOS is there now, and with it the repair of the clock and of name servers that don't answer.
+sudo /usr/share/multitool-os/repair >/dev/null 2>&1; offline=""
+timeout 15 bash -c 'echo > /dev/tcp/archive.ubuntu.com/80' 2>/dev/null || { offline=yes; missed+=("the applications, because there is no internet. Join a network and run this file again"); }
 if [ -z "$offline" ]; then
   get=/usr/share/multitool-os/get-app
   have() { dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed; }
@@ -48,6 +50,6 @@ if [ -z "$offline" ]; then
 fi
 echo; echo "  ------------------------------------------------------------"
 echo "  Done. Restart this computer, and HackOS starts."
-[ ${#missed[@]} = 0 ] || { echo; echo "  These couldn't be added. Try them again in Get apps:"; printf '    %s\n' "${missed[@]}"; }
+[ ${#missed[@]} = 0 ] || { echo; echo "  These couldn't be added. You can try them again in Get apps:"; printf '    %s\n' "${missed[@]}"; }
 echo; exit 0
 __KIT__
