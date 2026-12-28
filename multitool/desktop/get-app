@@ -2,12 +2,14 @@
 # Installs an application the home screen offers, from its maker's own source:
 #   get-app brave        as brave.com/linux describes; updates with the rest of the system
 #   get-app routerdeck   from its release on GitHub, or from the same file in the home folder
-routerdeck=1.0.0
-sum=81225fd467f244638dfe43d7e9f7aa3113e6aa01cd1918942182025c7220df60
+routerdeck=1.2.0
+sum=0dba15af22fe4ceb77fd2d80b1adca8e6feb969c1397a96354d313fc341a0d78
 finish() { echo; read -r -p "  Press Enter to close. "; exit "$1"; }
 stop() { echo; echo "  $1"; finish 1; }
 fetch() { if command -v curl >/dev/null; then curl -fL $3 --retry 2 -o "$2" "$1"; elif command -v wget >/dev/null; then wget -T 60 -O "$2" "$1"; else python3 -c 'import sys,urllib.request as u; open(sys.argv[2],"wb").write(u.urlopen(sys.argv[1],timeout=60).read())' "$1" "$2"; fi; }
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT; chmod 755 "$work"
+# An installation that a flat battery cut off is finished first.
+mend() { if [ -n "$(ls /var/lib/dpkg/updates 2>/dev/null)" ] || dpkg --audit 2>/dev/null | grep -q .; then echo "  An earlier installation was cut off. It is finished first."; echo; sudo dpkg --configure -a; sudo apt-get install -f -y; echo; fi; }
 clock() { if [ "$(timedatectl show -p NTPSynchronized --value)" != yes ]; then echo "  This computer's clock hasn't been checked with the internet yet: $(date)"; echo "  If that is wrong, set it in Settings first, or downloads are refused."; echo; fi; }
 
 brave() {
@@ -27,7 +29,7 @@ routerdeck() {
   echo; echo "  Install RouterDeck $routerdeck"; echo
   for place in "$HOME" "$HOME/Downloads"; do [ -f "$place/$file" ] && cp "$place/$file" "$work/routerdeck.deb" && echo "  Using the file in $place."; done
   if [ ! -f "$work/routerdeck.deb" ]; then
-    clock; echo "  Downloading 95 MB from GitHub."; echo
+    clock; echo "  Downloading 106 MB from GitHub."; echo
     fetch "https://github.com/Chakradebest/routerdeck/releases/download/v$routerdeck/$file" "$work/routerdeck.deb" -# || stop "GitHub can't be reached. Join a Wi-Fi network first, or send $file to the home folder with the Workstation app."
   fi
   [ "$(sha256sum "$work/routerdeck.deb" | cut -d' ' -f1)" = "$sum" ] || stop "The file is damaged or isn't the expected one. Nothing was installed."
@@ -52,7 +54,36 @@ flathub_out() {
   flatpak uninstall --user -y "$1" || stop "It couldn't be removed. See the messages above."
   flatpak uninstall --user --unused -y; echo; echo "  Removed, with shared parts that nothing else needs."
 }
+localsend() {
+  version=1.19.1 want=18b5973b332144b75470f1a28d51321da33ba698e286211226fe5278a0181ef8
+  echo; echo "  Install LocalSend $version, from its makers"; echo; clock
+  fetch "https://github.com/localsend/localsend/releases/download/v$version/LocalSend-$version-linux-x86-64.deb" "$work/localsend.deb" -# || stop "GitHub can't be reached. Join a Wi-Fi network first."
+  [ "$(sha256sum "$work/localsend.deb" | cut -d' ' -f1)" = "$want" ] || stop "The file is damaged or isn't the expected one. Nothing was installed."
+  echo; echo "  The file is genuine. Type your password if asked."; echo
+  sudo apt-get update -q >/dev/null; sudo apt-get install -y "$work/localsend.deb" || stop "It couldn't be installed. See the messages above."
+  echo; echo "  Installed. Other devices find it when they are on the same network."
+}
+# Everything that can be updated: the system, drivers, firmware and applications.
+updates() {
+  echo; echo "  Updates"; echo; clock; echo "  Type your password if asked. You see what would change before anything is installed."; echo
+  sudo apt-get update -q || stop "The lists can't be read. Join a Wi-Fi network first, and check the clock."
+  waiting=$(apt list --upgradable 2>/dev/null | grep -c upgradable)
+  echo; echo "  == Ubuntu, with its drivers: $waiting updates"; echo
+  if [ "$waiting" -gt 0 ]; then
+    free=$(df --output=avail -BM / | tail -1 | tr -dc 0-9); echo "  Free space: $free MB. The next lines say how much is needed."; echo
+    sudo apt-get upgrade --with-new-pkgs || echo "  Not installed."
+    sudo apt-get clean
+  else echo "  Everything is up to date."; fi
+  echo; echo "  == Extra drivers"; echo
+  if command -v ubuntu-drivers >/dev/null; then found=$(ubuntu-drivers list 2>/dev/null | grep -v '^$'); if [ -n "$found" ]; then echo "$found"; else echo "  None needed. The drivers are part of the system."; fi; else echo "  This computer's drivers are part of the system, and were updated with it."; fi
+  echo; echo "  == Firmware"; echo
+  if command -v fwupdmgr >/dev/null; then sudo fwupdmgr refresh --force >/dev/null 2>&1; fwupdmgr get-updates --no-authenticate 2>/dev/null </dev/null | head -20 || true; echo "  Nothing listed means there is none for this computer."; else echo "  Not checked: the firmware tool isn't installed."; fi
+  if command -v flatpak >/dev/null; then echo; echo "  == Applications from Flathub"; echo; flatpak update --user -y; fi
+  [ -e /var/run/reboot-required ] && { echo; echo "  Restart this computer to finish."; }
+  echo; echo "  Done."
+}
 ubuntu_in() {
+  [ "$1" != localsend ] || { localsend; return; }
   echo; echo "  Install $1 from Ubuntu"; echo; clock; echo "  Type your password if asked. If more is needed with it, you are asked first."; echo
   sudo apt-get update && sudo apt-get install --no-install-recommends "$1" || stop "It wasn't installed. See the messages above."
   echo; echo "  Installed. It appears on the home screen within a few seconds."
@@ -65,7 +96,31 @@ ubuntu_out() {
   echo; echo "  Removed."
 }
 
+# One file that makes another Lubuntu computer the same as this one.
+copy() {
+  echo; echo "  Make a setup file for another computer"; echo; kit="$work/kit"; mkdir -p "$kit/config"; own="$HOME/.local/share/multitool"
+  [ -f "$own/install.sh" ] && grep -q "version=$(cat /usr/share/multitool-os/version);" "$own/install.sh" || stop "The installer of this version isn't kept here. Run install-multitool-os.sh once more, then try again."
+  cp "$own/install.sh" "$kit/install.sh"; [ -d "$own/own" ] && cp -r "$own/own" "$kit/"; [ -f "$own/look.json" ] && cp "$own/look.json" "$kit/"
+  [ -d "$HOME/Pictures/Wallpapers" ] && cp -r "$HOME/Pictures/Wallpapers" "$kit/wallpapers"
+  [ -d "$HOME/.local/share/fonts" ] && cp -r "$HOME/.local/share/fonts" "$kit/fonts"
+  for part in lxqt pcmanfm-qt qterminal.org gtk-3.0 version home.desktop; do [ -e "$HOME/.config/multitool-os/$part" ] && cp -r "$HOME/.config/multitool-os/$part" "$kit/config/"; done
+  grep -rlIF "$HOME" "$kit/config" | while read -r file; do sed -i "s|$HOME|@HOME@|g" "$file"; done
+  timedatectl show -p Timezone --value > "$kit/zone" 2>/dev/null
+  # What was added by hand. Parts for this computer's own hardware and startup stay out.
+  apt-mark showmanual | grep -vE '^(linux-|grub|shim|mokutil|firmware|[a-z0-9]+-microcode|multitool|routerdeck|localsend|brave-|.*-dkms$|nvidia|lib|cryptsetup|mdadm|lvm2|efibootmgr|os-prober|claude|workstation)' > "$kit/apt.txt"
+  : > "$kit/makers.txt"; dpkg -s brave-browser >/dev/null 2>&1 && echo brave >> "$kit/makers.txt"; dpkg -s localsend >/dev/null 2>&1 && echo "install ubuntu localsend" >> "$kit/makers.txt"; dpkg -s routerdeck >/dev/null 2>&1 && echo routerdeck >> "$kit/makers.txt"
+  command -v flatpak >/dev/null && flatpak list --app --columns=application 2>/dev/null | grep -E '^[A-Za-z0-9._-]+$' | sort -u > "$kit/flathub.txt"
+  command -v snap >/dev/null && snap list 2>/dev/null | awk 'NR>1 && $1 !~ /^(core[0-9]*|snapd|bare|gtk-common-themes|gnome-.*|mesa-.*|kf[0-9]-.*)$/ {print $1, ($NF ~ /classic/ ? "--classic" : "")}' > "$kit/snap.txt"
+  { cat /usr/share/multitool-os/setup.sh; tar -cJ -C "$kit" .; } > "$HOME/hackos-setup.sh" || stop "It couldn't be saved. Is there enough space?"
+  echo "  Saved in your home folder: hackos-setup.sh ($(du -h "$HOME/hackos-setup.sh" | cut -f1))"
+  echo "  With it: $(ls "$kit/wallpapers" 2>/dev/null | wc -l) wallpapers, your settings, and $(cat "$kit/makers.txt" "$kit/flathub.txt" "$kit/snap.txt" 2>/dev/null | wc -l) added applications. Not with it: passwords, Wi-Fi networks, sign-ins and your files."
+  echo; echo "  On the other computer: copy the file there, for example with a USB stick, open a terminal and type"
+  echo; echo "      bash hackos-setup.sh"
+}
+
+case "$1 $2" in "copy "|"remove flathub") ;; *) mend ;; esac
 case "$1 $2" in
+  "copy "|"updates ") "$1" ;;
   "brave "|"routerdeck ") "$1" ;;
   "install flathub") flathub_in "$3" ;; "remove flathub") flathub_out "$3" ;;
   "install ubuntu"|"remove ubuntu") [[ $3 =~ ^[a-z0-9][a-z0-9.+-]+$ ]] || stop "This isn't the name of an application."; if [ "$1" = install ]; then ubuntu_in "$3"; else ubuntu_out "$3"; fi ;;

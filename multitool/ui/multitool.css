@@ -182,3 +182,15 @@ main { scroll-behavior: auto; overscroll-behavior: contain; }
 .sticker { display: block; width: 130px; height: 130px; margin: 12px 0; object-fit: contain; }
 .sticker.corner { float: right; margin: 48px 0 0 20px; }
 @media (max-width: 1000px) { .home-flag, .sticker.corner { display: none; } }
+
+/* HackOS: red is the brand, and the other colours of its icons mark the tools. */
+:root[data-look="hackos"] { --hack-1: #c8213c; --hack-2: #ad4a06; --hack-3: #0c7254; --hack-4: #1b68a8; }
+:root[data-look="hackos"][data-theme="dark"] { --hack-1: #ff8a9b; --hack-2: #ffa766; --hack-3: #5fe0b8; --hack-4: #7db9ee; }
+[data-look="hackos"] .tools li { --mark: var(--hack-1); }
+[data-look="hackos"] .tools li:nth-child(4n + 2) { --mark: var(--hack-4); }
+[data-look="hackos"] .tools li:nth-child(4n + 3) { --mark: var(--hack-3); }
+[data-look="hackos"] .tools li:nth-child(4n) { --mark: var(--hack-2); }
+[data-look="hackos"] .tools svg:first-child { color: var(--mark); background: color-mix(in srgb, var(--mark) 12%, transparent); }
+[data-look="hackos"] .shelf strong svg { color: var(--hack-4); }
+[data-look="hackos"] .home-time { border-left: 4px solid var(--hack-1); }
+[data-look="hackos"] .page:not(.on-picture) .home-time { padding-left: 16px; }

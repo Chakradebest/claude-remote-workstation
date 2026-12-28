@@ -1,8 +1,10 @@
 import type { Settings } from "../core/model";
 
-/** Six of Sorty's themes, in the short form Jack uses: surface, text, main colour, frame. */
-type Colors = [surface: string, text: string, main: string, frame: string];
+/** Six of Sorty's themes, in the short form Jack uses: surface, text, main colour, frame. HackOS has its
+ * own colour for buttons, because its main colour is red, and a red button means deleting. */
+type Colors = [surface: string, text: string, main: string, frame: string, button?: string];
 export const THEMES: Record<string, { name: string; dark: Colors; light: Colors }> = {
+  hackos: { name: "HackOS", dark: ["#232a35", "#f5f7fa", "#ff8a9b", "#161b23", "#f5f7fa"], light: ["#ffffff", "#1f2d3d", "#c8213c", "#f1f3f7", "#1f2d3d"] },
   fjord: { name: "Fjord", dark: ["#21292e", "#ebf5fc", "#6cc3ef", "#131b1f"], light: ["#f9fcff", "#141c20", "#046c93", "#e8f2f8"] },
   graphite: { name: "Graphite", dark: ["#26282b", "#f1f3f8", "#f1f3f8", "#18191c"], light: ["#fbfcfd", "#191b1d", "#191b1d", "#eef0f4"] },
   titanium: { name: "Titanium", dark: ["#292725", "#f5f3f0", "#d6d0c9", "#171614"], light: ["#fcfcfa", "#1c1a18", "#413c36", "#e0ddda"] },
@@ -29,13 +31,13 @@ export function contrast(one: string, two: string): number {
 /** Every colour that depends on the theme. styles/tokens.css has the rest. */
 export function colorsOf(theme: string, dark: boolean): Record<string, string> {
   const chosen = THEMES[theme] ?? THEMES.fjord!;
-  const [surface, text, main, frame] = dark ? chosen.dark : chosen.light;
+  const [surface, text, main, frame, button = main] = dark ? chosen.dark : chosen.light;
   return {
-    canvas: frame, surface, text, accent: main, primary: main,
+    canvas: frame, surface, text, accent: main, primary: button,
     raised: mix(surface, "#ffffff", dark ? 0.95 : 0.2),
     "text-2": mix(text, surface, dark ? 0.82 : 0.84),
     "control-line": mix(text, surface, dark ? 0.52 : 0.66),
-    "on-primary": contrast("#ffffff", main) > contrast("#10131a", main) ? "#ffffff" : "#10131a",
+    "on-primary": contrast("#ffffff", button) > contrast("#10131a", button) ? "#ffffff" : "#10131a",
     glow: mix(main, frame, dark ? 0.16 : 0.1),
   };
 }

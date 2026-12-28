@@ -12,7 +12,7 @@ export interface Health {
 export interface Device { bus: string; kind: string; name: string; id: string; driver: string; state: "working" | "driver-idle" | "no-driver" | "passive"; detail: string }
 export interface Hardware { devices: Device[]; abilities: { name: string; state: "yes" | "no" | "unknown"; detail: string }[] }
 export interface Interface { name: string; kind: string; driver: string; up: boolean; speed: number | null; duplex: string; mac: string; addresses: string[]; received: number; sent: number; errors: number }
-export interface Network { interfaces: Interface[]; gateways: [string, string][]; nameServers: string[] }
+export interface Network { interfaces: Interface[]; gateways: [string, string][]; nameServers: string[]; repair: { state: "good" | "none" | "portal" | "names" | "internet"; did: string[]; at: number } | null }
 export interface Assessment { id: string; name: string; owner: string; authorization: string; targets: string[]; methods: string[]; starts: number; ends: number; rate: number; contact: string; stopConditions: string; confirmed: boolean; closed: boolean; created: number }
 export interface RecordInfo { id: string; kind: Kind; target: string; assessment: string | null; at: number; intact: boolean; findings: number | null }
 export interface Finding { risk: "high" | "medium" | "low" | "info"; title: string; why: string; fix: string; evidence: string }

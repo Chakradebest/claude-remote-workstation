@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the internet connection and the clock every few minutes
+
+[Timer]
+OnBootSec=15
+OnUnitInactiveSec=180
+
+[Install]
+WantedBy=timers.target

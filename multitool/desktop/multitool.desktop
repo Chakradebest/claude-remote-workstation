@@ -3,5 +3,5 @@ Type=Application
 Name=HackOS
 Comment=Hardware and network diagnostics
 Exec=/usr/bin/multitool
-Icon=multitool
+Icon=/usr/share/multitool-os/icons/start.png
 Categories=System;Utility;

@@ -1,0 +1,4 @@
+#!/bin/sh
+# From multitool-os. After a network was joined, its connection is checked at once.
+case $2 in up|dhcp4-change|connectivity-change) [ "$1" = lo ] || systemctl start --no-block multitool-repair.service ;; esac
+exit 0

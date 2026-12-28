@@ -231,9 +231,12 @@ impl Tool {
                 "tools": { "wifi": run::has("nmcli"), "bluetooth": run::has("bluetoothctl"), "network": run::has("ip") && run::has("ping"), "website": run::has("openssl") } })),
             ("GET", ["health"]) => Ok(json!(hardware::health())),
             ("GET", ["hardware"]) => Ok(json!({ "devices": self.devices(), "abilities": hardware::abilities() })),
-            ("GET", ["network"]) => Ok(json!({ "interfaces": net::interfaces(), "gateways": net::gateways(), "nameServers": net::name_servers() })),
+            ("GET", ["network"]) => Ok(json!({ "interfaces": net::interfaces(), "gateways": net::gateways(), "nameServers": net::name_servers(), "repair": net::repair() })),
             ("GET", ["bluetooth"]) => Ok(bluetooth::adapter()),
-            ("GET", ["apps"]) => Ok(json!({ "apps": apps::list(), "offers": apps::offers() })),
+            ("GET", ["apps"]) => {
+                shell::READY.store(true, Ordering::SeqCst);
+                Ok(json!({ "apps": apps::list(), "offers": apps::offers() }))
+            }
             ("POST", ["apps", "start"]) => {
                 #[derive(Deserialize)]
                 struct Start {
@@ -244,6 +247,12 @@ impl Tool {
             ("GET", ["market"]) => Ok(market::state()),
             ("POST", ["market", "ask"]) => market::ask(&body::<Value>(request)?).map_err(wrong),
             ("POST", ["market", "act"]) => market::act(&body(request)?).map(|()| Value::Null).map_err(wrong),
+            // The page where a hotel's or school's network asks for a sign-in.
+            ("POST", ["signin"]) => apps::spawn("xdg-open", &["http://connectivity-check.ubuntu.com/".into()]).map(|()| Value::Null).map_err(wrong),
+            ("GET", ["look"]) => Ok(own::look()),
+            ("POST", ["look"]) => own::set_look(&body::<Value>(request)?).map(|()| Value::Null).map_err(wrong),
+            ("POST", ["updates"]) => apps::in_terminal("updates").map(|()| Value::Null).map_err(wrong),
+            ("POST", ["copy"]) => apps::in_terminal("copy").map(|()| Value::Null).map_err(wrong),
             ("GET", ["wallpapers"]) => Ok(json!(wallpaper::list())),
             ("POST", ["names"]) => {
                 #[derive(Deserialize)]

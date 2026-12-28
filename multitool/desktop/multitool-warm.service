@@ -1,0 +1,13 @@
+[Unit]
+Description=Read the home screen's files early, so that it opens quickly after login
+After=local-fs.target snapd.mounts.target
+ConditionPathExists=/usr/bin/multitool
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/bin/sh -c 'for d in /snap/firefox/current/usr/lib/firefox /usr/lib/firefox; do [ -f $d/libxul.so ] && cat $d/libxul.so $d/omni.ja $d/browser/omni.ja $d/firefox $d/libmozgtk.so /usr/bin/multitool >/dev/null 2>&1 && break; done; true'
+
+[Install]
+WantedBy=graphical.target

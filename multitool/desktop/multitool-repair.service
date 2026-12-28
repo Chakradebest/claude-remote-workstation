@@ -1,0 +1,8 @@
+[Unit]
+Description=Check and repair the internet connection and the clock
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/share/multitool-os/repair
+TimeoutStartSec=180

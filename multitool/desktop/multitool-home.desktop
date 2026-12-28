@@ -3,5 +3,5 @@ Type=Application
 Name=Home
 Comment=Show the home screen
 Exec=/usr/bin/multitool home
-Icon=multitool
+Icon=/usr/share/multitool-os/icons/start.png
 NoDisplay=true

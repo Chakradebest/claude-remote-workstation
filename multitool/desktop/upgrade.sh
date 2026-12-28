@@ -33,5 +33,7 @@ for try in 1 2 3 4 5 6 7 8; do sudo -v && break; [ $try = 8 ] && stop "the passw
 sudo dpkg -i "$work/multitool-os.deb" || stop "the package couldn't be installed. Undo it with: bash install-multitool-os.sh remove"
 # The earlier copy for this user only would open instead of the new one.
 rm -f "$HOME/.local/bin/multitool" "$HOME/.local/share/applications/multitool.desktop" "$HOME/.local/share/icons/hicolor/scalable/apps/multitool.svg"
+# Kept for "Set up another computer".
+mkdir -p "$HOME/.local/share/multitool" && cp "$file" "$HOME/.local/share/multitool/install.sh"
 pkill -u "$(id -u)" -x multitool 2>/dev/null
 echo; echo "  Done. Save your work, then log out or restart. The login screen offers HackOS first."

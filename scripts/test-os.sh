@@ -12,10 +12,12 @@ desktop-file-validate /usr/share/applications/multitool*.desktop && ok "upgrades
 sudo grep -q multitool-session /var/lib/sddm/state.conf && ok "the login screen offers it first" || miss "login screen"
 Xvfb :7 -screen 0 1366x768x24 >/dev/null 2>&1 & sleep 2
 greeter=$(command -v sddm-greeter-qt6 || command -v sddm-greeter); timeout 9 "$greeter" --test-mode --theme /usr/share/sddm/themes/lubuntu >/tmp/greeter.txt 2>&1 & shot login 7; sleep 3
-mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.local/share/multitool/own"; convert -size 1366x768 gradient:'#7fb6d6'-'#f3d9c4' "$HOME/Pictures/Wallpapers/test 1.jpg"; convert -size 256x256 xc:'#ec3750' "$HOME/.local/share/multitool/own/start.png"
-dbus-run-session -- /usr/bin/multitool-session & session=$!
+mkdir -p "$HOME/Pictures/Wallpapers" "$HOME/.local/share/multitool/own"; convert -size 1366x768 gradient:'#7fb6d6'-'#f3d9c4' "$HOME/Pictures/Wallpapers/test 1.jpg"
+dbus-run-session -- /usr/bin/multitool-session & session=$!; shot starting-first 1.2
 wait_for 80 xdotool search --onlyvisible --class '^multitool$' || bad "the Multitool window"
 ok "the session starts and opens the Multitool"
+sleep 1; shot starting 0
+wait_for 90 [ -e "$XDG_RUNTIME_DIR/multitool-ready" ] && ok "the starting picture gives way: $(grep -o "home screen ready.*" "$XDG_RUNTIME_DIR/multitool-session.log")" || miss "the starting picture stays"; sleep 4
 for name in openbox lxqt-panel nm-tray lxqt-policykit pcmanfm-qt multitool; do pgrep "^${name:0:14}" >/dev/null && echo "    running: $name" || miss "$name isn't running"; done
 shot home 9
 xdotool getwindowgeometry "$(xdotool search --onlyvisible --class '^multitool$' | tail -1)"
@@ -45,7 +47,7 @@ fi
 offers() { curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)["offers"]))'; }
 [ "$(offers)" = "brave routerdeck" ] && ok "offers Brave and RouterDeck" || miss "offers: $(offers)"
 get=/usr/share/multitool-os/get-app
-head -c 100000 /dev/urandom > "$HOME/RouterDeck-1.0.0-linux.deb"; echo | bash $get routerdeck 2>&1 | grep -q "isn't the expected one" && ok "refuses a wrong RouterDeck file" || miss "a wrong file"; rm "$HOME/RouterDeck-1.0.0-linux.deb"
+head -c 100000 /dev/urandom > "$HOME/RouterDeck-1.2.0-linux.deb"; echo | bash $get routerdeck 2>&1 | grep -q "isn't the expected one" && ok "refuses a wrong RouterDeck file" || miss "a wrong file"; rm "$HOME/RouterDeck-1.2.0-linux.deb"
 echo | bash $get brave >/tmp/brave.txt 2>&1; command -v brave-browser >/dev/null && ok "installs Brave" || { miss "Brave"; tail -8 /tmp/brave.txt; }
 echo | bash $get routerdeck >/tmp/routerdeck.txt 2>&1; [ -z "$(offers)" ] && ok "installs RouterDeck" || { miss "RouterDeck"; tail -12 /tmp/routerdeck.txt; ls /usr/share/applications | grep -i router; }
 router=$(curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys; print(next((a["id"] for a in json.load(sys.stdin)["apps"] if "router" in a["id"].lower()), ""))')
@@ -59,11 +61,29 @@ state() { curl -s -b "multitool=$key" $at/api/market | python3 -c "import json,s
 for group in "" game network audiovideo graphics office education development utility; do ask "{\"group\":\"$group\"}" 'assert len(d["apps"]) > 10' || miss "group $group"; done
 ask '{"id":"org.localsend.localsend_app"}' 'print("    LocalSend:", d)'
 post market/act '{"from":"flathub","id":"a.b.c; touch /tmp/x","action":"install"}' | grep -q "isn't known" && post market/act '{"from":"ubuntu","id":"openbox","action":"remove"}' | grep -q "isn't known" && ok "only applications from the lists are accepted" || miss "names"
-for name in $(state 'print(*[a["id"] for a in d["ubuntu"]])'); do apt-cache policy $name | grep -q 'Candidate: [0-9]' || miss "Ubuntu doesn't have $name"; done
+for name in $(state 'print(*[a["id"] for a in d["ubuntu"] if a["id"] != "localsend"])'); do apt-cache policy $name | grep -q 'Candidate: [0-9]' || miss "Ubuntu doesn't have $name"; done
 before=$(df --output=used -BM / | tail -1); echo | bash $get install flathub org.localsend.localsend_app >/tmp/flathub.txt 2>&1; [ "$(state 'print(d["flathub"][0]["name"])')" = LocalSend ] && ok "installs LocalSend (disk: $before before, $(df --output=used -BM / | tail -1) after)" || { miss "installing LocalSend"; tail -15 /tmp/flathub.txt; }
 post market/act '{"from":"flathub","id":"org.localsend.localsend_app","action":"open"}'; wait_for 90 xdotool search --onlyvisible --name LocalSend && ok "LocalSend opens" || miss "opening LocalSend"
 shot localsend 6; flatpak kill org.localsend.localsend_app; sleep 1
 yes | bash $get install ubuntu mpv >/tmp/mpv.txt 2>&1; [ "$(state 'print([a["installed"] for a in d["ubuntu"] if a["id"]=="mpv"][0])')" = True ] && ok "installs mpv from Ubuntu" || { miss "mpv"; tail -8 /tmp/mpv.txt; }
+curl -s -b "multitool=$key" -H 'Content-Type: application/json' -d '{"mode":"light","theme":"hackos","wallpaper":"test 1.jpg"}' $at/api/look; echo; echo | bash $get copy | sed 's/^/    /'; mkdir /tmp/kit; sed '1,/^__KIT__$/d' "$HOME/hackos-setup.sh" | tar -xJ -C /tmp/kit
+grep -q mpv /tmp/kit/apt.txt && grep -q localsend /tmp/kit/flathub.txt && grep -q brave /tmp/kit/makers.txt && [ -f "/tmp/kit/wallpapers/test 1.jpg" ] && ! grep -rqF "$HOME" /tmp/kit/config && ok "makes a setup file with applications and look" || { miss "setup file"; ls -R /tmp/kit | head -40; }
+echo "    applications from Ubuntu in it: $(wc -l < /tmp/kit/apt.txt), snaps: $(tr '\n' ',' < /tmp/kit/snap.txt)"
+yes | bash $get install ubuntu localsend >/tmp/ls.txt 2>&1; [ "$(state 'print([a["installed"] for a in d["ubuntu"] if a["id"]=="localsend"][0])')" = True ] && ok "installs LocalSend's small package" || { miss "small LocalSend"; tail -8 /tmp/ls.txt; }
+post market/act '{"from":"ubuntu","id":"localsend","action":"open"}'; wait_for 60 xdotool search --onlyvisible --name LocalSend && ok "it opens" || miss "opening the small LocalSend"; pkill -f -i localsend
+yes n | bash $get updates >/tmp/updates.txt 2>&1; grep -q "  Done." /tmp/updates.txt && ok "looks for updates: $(grep '==' /tmp/updates.txt | tr -s ' =' ' ' | tr '\n' ';')" || { miss "updates"; tail -15 /tmp/updates.txt; }
+# The self-repair, with the troubles made on purpose.
+fix=/usr/share/multitool-os/repair; device=$(ip -j -4 route show default | python3 -c 'import json,sys; print(json.load(sys.stdin)[0]["dev"])')
+systemctl is-active -q multitool-repair.timer && r=$(sudo $fix) && [[ $r == good* ]] && ok "a working connection is left alone: $r" || miss "repair: $r"
+sudo resolvectl dns "$device" 192.0.2.1; sudo resolvectl domain "$device" '~.'; sudo resolvectl flush-caches; timeout 8 getent ahostsv4 ubuntu.com >/dev/null && echo "    (names still work with a dead name server)"
+r=$(sudo $fix); getent ahostsv4 debian.org >/dev/null && [[ $r == good*"public name servers"* ]] && ok "a dead name server is replaced: $r" || miss "name servers: $r"; sudo resolvectl revert "$device"; sudo systemctl restart systemd-resolved; sleep 1
+sudo systemctl stop chrony chronyd systemd-timesyncd 2>/dev/null; now=$(date +%s); sudo date -s '2026-04-20 10:00' >/dev/null; r=$(sudo $fix); late=$(( $(date +%s) - now )); [ $late -ge 0 ] && [ $late -lt 200 ] && ok "a clock that is months behind is corrected: $r" || { miss "clock: $r, off by $late"; sudo date -s "@$((now+30))" >/dev/null; }
+python3 -c 'import http.server as h
+class S(h.BaseHTTPRequestHandler):
+    def do_GET(s): s.send_response(302); s.send_header("Location","http://login.invalid/"); s.end_headers()
+    def log_message(s,*a): pass
+h.HTTPServer(("127.0.0.1",8099),S).serve_forever()' & fake=$!; sleep 1; r=$(sudo MULTITOOL_CHECK=http://127.0.0.1:8099/ $fix); kill $fake; [[ $r == portal* ]] && ok "a network that wants a sign-in is recognized" || miss "sign-in page: $r"; sudo $fix >/dev/null
+curl -s -b "multitool=$key" $at/api/network | grep -q '"repair":{' && ok "the home screen knows the result" || miss "the repair's result"
 yes | bash $get remove ubuntu openbox 2>&1 | grep -q "It stays" && dpkg -s openbox >/dev/null && ok "never removes what the desktop needs" || miss "removing openbox"
 yes | bash $get remove ubuntu mpv >/dev/null 2>&1; dpkg -s mpv 2>/dev/null | grep -q 'ok installed' && miss "removing mpv"
 [ "$(curl -s -b "multitool=$key" $at/api/wallpapers)" = '["test 1.jpg"]' ] && [ "$(curl -s -o /dev/null -w '%{http_code}' -b "multitool=$key" "$at/wallpaper/test%201.jpg")" = 200 ] && [ "$(curl -s -o /dev/null -w '%{http_code}' -b "multitool=$key" "$at/wallpaper/..%2F..%2F.bashrc")" = 404 ] && ok "lists wallpapers, and only those" || miss "wallpapers"
@@ -75,6 +95,10 @@ echo "    memory in use: $(free -m | awk '/^Mem/{print $3}') MB; the Multitool: 
 post control '{"set":"power","value":"leave"}'; wait_for 20 sh -c "! kill -0 $session" && ok "logging out ends the session" || miss "logging out"
 sleep 1; pgrep -x multitool >/dev/null && miss "the Multitool is still running" || ok "nothing keeps running afterwards"
 grep -vE '^$' "$XDG_RUNTIME_DIR/multitool-session.log" | sort | uniq -c | sort -rn | head -12
-bash /tmp/u.sh remove >/dev/null; left=$(sudo find /usr /etc /var/lib/sddm -name '*multitool*' 2>/dev/null; sudo cat /usr/share/sddm/themes/lubuntu/theme.conf.user 2>/dev/null)
+bash /tmp/u.sh remove >/dev/null; left=$(sudo find /usr /etc /run /var/lib/sddm -name '*multitool*' 2>/dev/null; sudo cat /usr/share/sddm/themes/lubuntu/theme.conf.user 2>/dev/null)
 [ -z "$left" ] && ok "going back leaves nothing in the system" || miss "left: $left"
+# As on another computer: everything of HackOS is gone, and the setup file brings it back.
+rm -rf "$HOME/.local/share/multitool" "$HOME/Pictures/Wallpapers" "$HOME/.config/multitool-os"; sudo apt-get remove -yq brave-browser routerdeck >/dev/null 2>&1
+bash "$HOME/hackos-setup.sh" >/tmp/setup.txt 2>&1 </dev/null; tail -8 /tmp/setup.txt
+command -v multitool-session >/dev/null && command -v brave-browser >/dev/null && command -v mpv >/dev/null && dpkg -s localsend >/dev/null && dpkg -s routerdeck >/dev/null && flatpak list --user --app | grep -q localsend && [ -f "$HOME/Pictures/Wallpapers/test 1.jpg" ] && grep -q 'test 1.jpg' "$HOME/.local/share/multitool/look.json" && grep -q "$HOME" "$HOME/.config/multitool-os/lxqt/panel.conf" && ok "the setup file makes a computer the same" || { miss "setup from the file"; tail -40 /tmp/setup.txt; }
 echo "The session test ran to its end."; exit $failed

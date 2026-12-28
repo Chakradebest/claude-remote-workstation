@@ -65,7 +65,7 @@ def details(app):
     runtime = about.get("runtime") or ""
     places = [os.path.expanduser("~/.local/share/flatpak/runtime"), "/var/lib/flatpak/runtime"]
     here = any(os.path.isdir(os.path.join(place, runtime)) for place in places) if runtime else True
-    shared_size = 0 if here else (about.get("runtimeInstalledSize") or 0) + 500_000_000
+    shared_size = 0 if here else (about.get("runtimeInstalledSize") or 0) + 1_400_000_000
     return {"download": found.get("download_size") or 0, "size": found.get("installed_size") or 0, "shared": shared_size, "old": bool(about.get("runtimeIsEol")), "allowed": allowed}
 
 

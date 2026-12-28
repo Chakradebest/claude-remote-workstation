@@ -19,3 +19,14 @@ theme=/usr/share/sddm/themes/lubuntu
 if [ -d $theme ] && [ ! -e $theme/theme.conf.user ]; then
   printf '# From multitool-os. Removed with it.\n[General]\nbackground=/usr/share/multitool-os/login.png\n' > $theme/theme.conf.user
 fi
+# Reads the home screen's files while the password is typed.
+mkdir -p /etc/systemd/system/graphical.target.wants
+ln -sf /usr/lib/systemd/system/multitool-warm.service /etc/systemd/system/graphical.target.wants/multitool-warm.service
+# Repairs the connection and the clock by itself: after joining a network, and every few minutes.
+mkdir -p /etc/systemd/system/timers.target.wants
+ln -sf /usr/lib/systemd/system/multitool-repair.timer /etc/systemd/system/timers.target.wants/multitool-repair.timer
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload || true
+  systemctl start --no-block multitool-repair.timer || true
+  nmcli general reload conf 2>/dev/null || true
+fi

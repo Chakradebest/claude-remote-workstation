@@ -1,0 +1,158 @@
+#!/usr/bin/python3 -I
+"""Keeps the connection working on old computers and strange networks. Runs by itself after a network
+is joined and every few minutes, as the system. It corrects a wrong clock, uses public name servers
+while the network's own don't answer, and connects again once if nothing gets through. What it finds
+goes to /run/multitool-net.json, for the home screen. Nothing here is permanent: joining a network
+again starts with that network's own settings."""
+import email.utils, json, os, re, socket, subprocess, sys, time, urllib.request
+
+STATE = "/run/multitool-net.json"
+STAMP = "/run/multitool-again"
+CHECK = os.environ.get("MULTITOOL_CHECK", "http://connectivity-check.ubuntu.com/")
+CLOCKS = ["http://1.1.1.1/", "http://connectivity-check.ubuntu.com/", "http://detectportal.firefox.com/", "http://www.google.com/"]
+NAMES = ["ubuntu.com", "example.com", "wikipedia.org"]
+MADE = 1798416000  # 28 December 2026. No correct clock is behind this.
+
+
+def run(*command, limit=30):
+    try:
+        done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=limit, env={"PATH": "/usr/sbin:/usr/bin:/sbin:/bin", "LC_ALL": "C.UTF-8"})
+        return done.returncode == 0, done.stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return False, ""
+
+
+class Stay(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *_):
+        return None
+
+
+def ask(url):
+    """Status, headers and the start of the page, or nothing. Plain HTTP, which works with a wrong clock."""
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), Stay).open(urllib.request.Request(url, headers={"User-Agent": "HackOS"}), timeout=6) as answer:
+            return answer.status, answer.headers, answer.read(400)
+    except urllib.error.HTTPError as answer:
+        return answer.code, answer.headers, b""
+    except (OSError, ValueError):
+        return None
+
+
+def by_number():
+    for address in ("1.1.1.1", "9.9.9.9", "8.8.8.8"):
+        try:
+            socket.create_connection((address, 443), 4).close()
+            return True
+        except OSError:
+            pass
+    return False
+
+
+def names():
+    # Another program asks, so that a server that never answers can't hold this one up.
+    return any(run("resolvectl", "query", "--cache=no", "-4", name, limit=6)[0] for name in NAMES[:2]) or run("getent", "ahostsv4", NAMES[2], limit=8)[0]
+
+
+def clock():
+    """Two servers must agree, so that one wrong answer can't move the clock."""
+    seen = []
+    for url in CLOCKS:
+        answer = ask(url)
+        try:
+            seen.append(email.utils.parsedate_to_datetime(answer[1]["Date"]).timestamp() - time.time())
+        except (TypeError, KeyError, ValueError):
+            continue
+        close = [one for one in seen[:-1] if abs(one - seen[-1]) < 30]
+        if close:
+            off = seen[-1]
+            if abs(off) > 90 and time.time() + off > MADE:
+                run("date", "-u", "-s", f"@{int(time.time() + off)}")
+                run("hwclock", "--systohc")
+                return f"corrected the clock by {describe(abs(off))}"
+            return ""
+    return ""
+
+
+def describe(seconds):
+    for size, word in ((86400, "days"), (3600, "hours"), (60, "minutes")):
+        if seconds >= 2 * size:
+            return f"{round(seconds / size)} {word}"
+    return f"{round(seconds)} seconds"
+
+
+def port():
+    ok, text = run("ip", "-j", "-4", "route", "show", "default")
+    routes = sorted(json.loads(text or "[]") if ok else [], key=lambda route: route.get("metric", 0))
+    return routes[0]["dev"] if routes and re.fullmatch(r"[A-Za-z0-9._-]+", routes[0].get("dev", "")) else ""
+
+
+def portal():
+    """Whether the network answers for others, as hotels and schools do before you sign in."""
+    answer = ask(CHECK)
+    if not answer:
+        return False
+    status, headers, _ = answer
+    return not (status == 204 or headers.get("X-NetworkManager-Status") == "online")
+
+
+def public_names(device):
+    run("resolvectl", "dns", device, "1.1.1.1#one.one.one.one", "9.9.9.9#dns.quad9.net")
+    run("resolvectl", "domain", device, "~.")
+    run("resolvectl", "dnssec", device, "no")
+    # Some networks swallow ordinary name lookups. Encrypted ones look like any other connection.
+    for encrypted in ("no", "yes"):
+        run("resolvectl", "dnsovertls", device, encrypted)
+        run("resolvectl", "flush-caches")
+        if names():
+            return True
+    run("resolvectl", "revert", device)
+    return False
+
+
+def repair():
+    if time.time() < MADE:
+        # Without a network, the day this was made is nearer than a clock that lost its battery.
+        run("date", "-u", "-s", f"@{MADE}")
+    device = port()
+    if not device:
+        return "none", []
+    did = []
+    for attempt in (1, 2):
+        if names():
+            if portal():
+                return "portal", did
+            fixed = clock()
+            return "good", did + ([fixed] if fixed else [])
+        if by_number():
+            # A clock that is far off can break encrypted lookups, so it comes first.
+            fixed = clock()
+            did += [fixed] if fixed else []
+            if names() or public_names(device):
+                return "good", did + ["used public name servers, because this network's own don't answer"]
+            return "names", did
+        if portal():
+            return "portal", did
+        last = os.path.getmtime(STAMP) if os.path.exists(STAMP) else 0
+        if attempt == 2 or 0 <= time.time() - last < 600:
+            break
+        open(STAMP, "w").close()
+        if run("nmcli", "device", "connect", device, limit=50)[0]:
+            did.append("connected again")
+            time.sleep(4)
+    return "internet", did
+
+
+if __name__ == "__main__":
+    state, did = repair()
+    before = {}
+    try:
+        before = json.load(open(STATE))
+    except (OSError, ValueError):
+        pass
+    if not did and before.get("state") == state and time.time() - before.get("at", 0) < 3600:
+        did = before.get("did", [])
+    with open(STATE + ".new", "w") as file:
+        json.dump({"state": state, "did": did, "at": int(time.time())}, file)
+    os.chmod(STATE + ".new", 0o644)
+    os.replace(STATE + ".new", STATE)
+    print(state, "; ".join(did))

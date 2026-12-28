@@ -32,7 +32,7 @@ function InstallDialog({ from, item, free, onClose, onInstall }: Chosen & { free
     <Dialog title={`Install ${item.name}?`} onClose={onClose} onSubmit={onInstall} footer={<><Button onClick={onClose}>Cancel</Button><Button look="primary" type="submit" disabled={from === "flathub" && (!details || full)}>Install</Button></>}>
       <p>{item.about}</p>
       {error && <p className="field-error" role="alert">{error}</p>}
-      {from === "ubuntu" ? <p className="hint">From Ubuntu itself. A window opens, asks for your password and shows the progress.</p> : details ? (
+      {from === "ubuntu" ? <p className="hint">From Ubuntu itself or its makers. A window opens, asks for your password and shows the progress.</p> : details ? (
         <dl className="wide">
           <div><dt>Space</dt><dd>{amount(details.size)}{details.shared > 0 && <small>And about {amount(details.shared)} of shared parts, which other applications use too</small>}{free !== null && <small>{amount(free)} is free</small>}</dd></div>
           <div><dt>Made by</dt><dd>{item.by || "Unknown"}<small>{item.verified ? "Flathub confirmed that it comes from its makers" : "Flathub hasn't confirmed who published it"}</small></dd></div>
@@ -101,7 +101,7 @@ export function MarketPage() {
         {state?.free != null && <span className="hint">{amount(state.free)} free</span>}
       </div>
       {from === "flathub" && !query && <ul className="chips" aria-label="Kinds">{GROUPS.map(([id, name]) => <li key={id}><button type="button" aria-pressed={group === id} onClick={() => setGroup(id)}>{name}</button></li>)}</ul>}
-      {from === "ubuntu" && <p className="hint">Chosen for older computers. They come from Ubuntu itself and need the least space.</p>}
+      {from === "ubuntu" && <p className="hint">Chosen for older computers. They need the least space.</p>}
       {state && !state.ready && <p>Installing works in HackOS only.</p>}
       {opened && <p className="status" data-tone="good" role="status">{opened}</p>}
       {error && from === "flathub" && !found && <Own name="problem" className="sticker" />}
@@ -128,6 +128,25 @@ export function MarketPage() {
   );
 }
 
+/** Also kept in a file, so that a setup file for another computer has it. */
+export const saveLook = () => void post("look", { ...JSON.parse(localStorage.getItem("look") ?? "{}"), wallpaper: localStorage.getItem("wallpaper") }).catch(() => {});
+
+export function CopySection() {
+  const [said, setSaid] = useState("");
+  return (
+    <section>
+      <h2>Updates</h2>
+      <p>Looks for updates of the system, its drivers, firmware and applications, and shows them before it installs any.</p>
+      <Button onClick={() => void post("updates").then(() => setSaid("A window opened. Follow it there."), (problem) => setSaid((problem as Error).message))}>Check for updates</Button>
+      <h2 className="next">Set up another computer</h2>
+      <p>Makes one small file that turns another Lubuntu computer into the same HackOS: this look, these wallpapers and settings, and the applications you added. They are downloaded there from their makers.</p>
+      <p className="hint">Passwords, Wi-Fi networks, sign-ins and your files are not in it.</p>
+      <Button onClick={() => void post("copy").then(() => setSaid("A window opened. It says where the file is."), (problem) => setSaid((problem as Error).message))}>Make setup file</Button>
+      {said && <p className="hint" role="status">{said}</p>}
+    </section>
+  );
+}
+
 /** The picture behind the home screen. Kept with the look of this window. */
 export function wallpaper(names: string[] | null) {
   const chosen = localStorage.getItem("wallpaper") ?? names?.[0] ?? "";
@@ -137,7 +156,7 @@ export function WallpaperSection() {
   const { data: names } = useAnswer<string[]>("wallpapers");
   const [changed, setChosen] = useState<string | null>(null);
   const chosen = changed ?? wallpaper(names);
-  const choose = (name: string) => { localStorage.setItem("wallpaper", name); setChosen(name); };
+  const choose = (name: string) => { localStorage.setItem("wallpaper", name); setChosen(name); saveLook(); };
   return (
     <section>
       <h2>Wallpaper</h2>

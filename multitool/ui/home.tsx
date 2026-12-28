@@ -61,6 +61,7 @@ export function HomePage({ go }: { go: Go }) {
   const canGetRouter = apps.data?.offers.includes("routerdeck");
   const hour = now.getHours();
   const up = network.data?.interfaces.filter((port) => port.up) ?? [];
+  const repair = network.data?.repair;
   const battery = health?.battery;
   const weak = battery && battery.percent <= 5;
   return (
@@ -69,7 +70,7 @@ export function HomePage({ go }: { go: Go }) {
       <Own name="flag" className="home-flag" />
       <header className="home-head">
         <div className="home-time">
-          <span className="brand"><Own name="start"><img src="/app.svg" alt="" /></Own>HackOS</span>
+          <span className="brand"><Own name="start" />HackOS</span>
           <time>{now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}</time>
           <h1>{hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"}</h1>
           <p>{now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>
@@ -78,6 +79,8 @@ export function HomePage({ go }: { go: Go }) {
       </header>
       <ul className="home-status">
         <li><button type="button" className="status" data-tone={up.length ? "good" : "none"} onClick={() => go(up.length ? "network" : "wifi")}>{up.length ? `Connected by ${[...new Set(up.map((port) => port.kind))].join(" and ")}` : "Not connected"}</button></li>
+        {up.length > 0 && repair?.state === "portal" && <li><button type="button" className="status" data-tone="part" onClick={() => void post("signin").catch((problem) => setError((problem as Error).message))}>This network wants you to sign in. Open its page</button></li>}
+        {up.length > 0 && (repair?.state === "names" || repair?.state === "internet") && <li><button type="button" className="status" data-tone="bad" onClick={() => go("network")}>{repair.state === "names" ? "Websites can't be found. See why" : "No internet on this network. See why"}</button></li>}
         {battery && <li><button type="button" className="status" data-tone={weak ? "bad" : "good"} onClick={() => go("dashboard")}>{weak ? `Battery ${battery.percent}%. Keep the charger plugged in` : `Battery ${battery.percent}%`}</button></li>}
         {health && health.failed.length > 0 && <li><button type="button" className="status" data-tone="part" onClick={() => go("dashboard")}>{health.failed.length} {health.failed.length === 1 ? "service needs" : "services need"} attention</button></li>}
       </ul>

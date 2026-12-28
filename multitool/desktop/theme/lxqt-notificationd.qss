@@ -1,6 +1,6 @@
 NotificationArea { background: transparent; }
-Notification { min-width: 300px; padding: 12px 14px; border: 1px solid #c9d7df; border-radius: 12px; background: #ffffff; color: #141c20; }
-#summaryLabel { font-weight: 600; color: #141c20; }
+Notification { min-width: 300px; padding: 12px 14px; border: 1px solid #dbe0e8; border-radius: 12px; background: #ffffff; color: #1f2d3d; }
+#summaryLabel { font-weight: 600; color: #1f2d3d; }
 #appLabel, #bodyLabel { color: #45535a; }
-Notification QPushButton { min-height: 28px; padding: 0 12px; border: 1px solid #c9d7df; border-radius: 8px; background: #f9fcff; color: #141c20; }
-Notification QPushButton:hover { background: #e3eef4; }
+Notification QPushButton { min-height: 28px; padding: 0 12px; border: 1px solid #dbe0e8; border-radius: 8px; background: #ffffff; color: #1f2d3d; }
+Notification QPushButton:hover { background: #eef0f5; }

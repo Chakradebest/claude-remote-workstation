@@ -9,7 +9,7 @@ import "./multitool.css";
 import { get, type Overview } from "./api";
 import { HelpPage } from "./help";
 import { HomePage } from "./home";
-import { MarketPage, wallpaper } from "./market";
+import { MarketPage, saveLook, wallpaper } from "./market";
 import { SavedPage } from "./saved";
 import { AssessmentsPage, BluetoothPage, DashboardPage, HardwarePage, InventoryPage, NetworkPage, ReportsPage, SettingsPage, WebsitePage, WifiPage } from "./pages";
 import { WorkProvider, prepare, useAnswer, useWork } from "./parts";
@@ -25,9 +25,13 @@ export type Go = (page: Page) => void;
 
 function load(): Settings {
   try {
-    return { ...defaultSettings(), mode: "light", ...JSON.parse(localStorage.getItem("look") ?? "{}") };
+    const kept = JSON.parse(localStorage.getItem("look") ?? "{}");
+    // The former standard theme becomes the new one, once. Any other choice stays.
+    if (!localStorage.getItem("hackos") && kept.theme === "fjord") delete kept.theme;
+    localStorage.setItem("hackos", "1");
+    return { ...defaultSettings(), mode: "light", theme: "hackos", ...kept };
   } catch {
-    return { ...defaultSettings(), mode: "light" };
+    return { ...defaultSettings(), mode: "light", theme: "hackos" };
   }
 }
 
@@ -48,8 +52,19 @@ function App() {
   }, []);
   useLayoutEffect(() => {
     applyLook(settings, "linux", dark);
+    document.documentElement.dataset.look = settings.theme;
     localStorage.setItem("look", JSON.stringify({ mode: settings.mode, theme: settings.theme }));
   }, [settings, dark]);
+  // The file wins at the start: it may have come from another computer.
+  const [started, setStarted] = useState(false);
+  useEffect(() => void get<Partial<Settings> & { wallpaper?: string | null } | null>("look").then((look) => {
+    if (look) {
+      if (look.wallpaper != null) localStorage.setItem("wallpaper", look.wallpaper);
+      setSettings((before) => ({ ...before, mode: look.mode ?? before.mode, theme: look.theme ?? before.theme }));
+    }
+    setStarted(true);
+  }, () => {}), []);
+  useEffect(() => { if (started) saveLook(); }, [started, settings]);
   useEffect(() => void main.current?.scrollTo(0, 0), [page]);
   const go: Go = setPage;
   const picture = page === "home" ? wallpaper(papers) : "";

@@ -49,6 +49,11 @@ pub fn gateways() -> Vec<(String, String)> {
     routes.as_array().into_iter().flatten().filter_map(|route| Some((route["gateway"].as_str()?.to_string(), route["dev"].as_str()?.to_string()))).collect()
 }
 
+/// What the system's own repair found last: see desktop/repair.
+pub fn repair() -> Value {
+    serde_json::from_str(&read("/run/multitool-net.json")).unwrap_or_default()
+}
+
 pub fn name_servers() -> Vec<String> {
     // The real ones, not Ubuntu's own in between.
     let text = ["/run/systemd/resolve/resolv.conf", "/etc/resolv.conf"].iter().map(read).find(|text| text.contains("nameserver")).unwrap_or_default();

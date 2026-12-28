@@ -5,7 +5,7 @@ import type { Settings } from "../../src/core/model";
 import { Button, Confirm, Dialog, Empty, Field, IconButton, PageHeader, Segmented, useErrors } from "../../src/ui";
 import { bytes, duration } from "../../src/ui/format";
 import { Problem, get, post, type Assessment, type Device, type Finding, type Hardware, type Health, type Network, type Notice, type Overview, type RecordInfo, type WifiNetwork } from "./api";
-import { WallpaperSection } from "./market";
+import { CopySection, WallpaperSection } from "./market";
 import { ControlSection, JoinDialog } from "./controls";
 import type { Go } from "./main";
 import { At, Findings, History, NAMES, Notices, Runner, SaveReport, Scoped, useAnswer, useCheck, usable, useWork } from "./parts";
@@ -228,6 +228,7 @@ export function NetworkPage() {
         ))}</tbody>
       </table>
       {data && <p className="hint">Router: {data.gateways.map(([address, port]) => `${address} on ${port}`).join(", ") || "none"}. Name servers: {data.nameServers.join(", ") || "none"}.</p>}
+      {data?.repair && data.repair.did.length > 0 && <p className="status" data-tone="good">Repaired by itself: {data.repair.did.join("; ")}.</p>}
       <h2 className="next">Connection check</h2>
       <p>Goes from the plug outward: cable, address, router, names, internet. It sends 20 pings to your own router and asks for three well-known names.</p>
       <Runner kind="network" label="Check connection" />
@@ -399,6 +400,7 @@ export function SettingsPage({ settings, set }: { settings: Settings; set: (chan
         </section>
         {data?.desktop && <WallpaperSection />}
         <ControlSection />
+        {data?.desktop && <CopySection />}
         <section>
           <h2>Tools it uses</h2>
           <p>HackOS uses programs that come with Lubuntu. Without one, that part doesn't work.</p>

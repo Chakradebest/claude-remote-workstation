@@ -1,6 +1,10 @@
 #!/bin/sh
 set -e
 case $1 in remove|purge)
+  if [ -d /run/systemd/system ]; then systemctl stop multitool-repair.timer 2>/dev/null || true; fi
+  rm -f /etc/systemd/system/graphical.target.wants/multitool-warm.service /etc/systemd/system/timers.target.wants/multitool-repair.timer /run/multitool-net.json /run/multitool-again
+  if [ -d /run/systemd/system ]; then systemctl daemon-reload || true; fi
+  rm -rf /usr/share/multitool-os/own
   rm -f /etc/sddm.conf.d/50-multitool-os.conf
   theme=/usr/share/sddm/themes/lubuntu/theme.conf.user
   if grep -q '^# From multitool-os' $theme 2>/dev/null; then rm -f $theme; fi

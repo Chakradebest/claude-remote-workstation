@@ -1,26 +1,26 @@
-/* The Multitool session's bar. Colours are the Fjord theme's, from Sorty. */
-LXQtPanel #BackgroundWidget { background: #f9fcff; border-top: 1px solid #c9d7df; }
-LXQtPanel QToolTip { padding: 4px 8px; border: 1px solid #c9d7df; background: #ffffff; color: #141c20; }
-Plugin { margin: 0; padding: 0; qproperty-moveMarkerColor: #046c93; }
-Plugin > QWidget { color: #141c20; }
+/* The Multitool session's bar. Colours are those of the HackOS theme. */
+LXQtPanel #BackgroundWidget { background: #ffffff; border-top: 1px solid #dbe0e8; }
+LXQtPanel QToolTip { padding: 4px 8px; border: 1px solid #dbe0e8; background: #ffffff; color: #1f2d3d; }
+Plugin { margin: 0; padding: 0; qproperty-moveMarkerColor: #c8213c; }
+Plugin > QWidget { color: #1f2d3d; }
 
 #QuickLaunch QToolButton { margin: 4px 2px 4px 8px; padding: 0 8px; border-radius: 9px; background: transparent; }
-#QuickLaunch QToolButton:hover { background: #e3eef4; }
-#QuickLaunch QToolButton:pressed { background: #d2e3ec; }
+#QuickLaunch QToolButton:hover { background: #eef0f5; }
+#QuickLaunch QToolButton:pressed { background: #e2e5ec; }
 
-#TaskBar QToolButton { margin: 4px 2px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: #141c20; text-align: left; }
-#TaskBar QToolButton:hover { background: #e3eef4; }
-#TaskBar QToolButton:checked, #TaskBar QToolButton:on { background: #d6e8f1; font-weight: 600; }
-#TaskBar QToolButton[urgent="true"] { background: #f3e2c4; }
+#TaskBar QToolButton { margin: 4px 2px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: #1f2d3d; text-align: left; }
+#TaskBar QToolButton:hover { background: #eef0f5; }
+#TaskBar QToolButton:checked, #TaskBar QToolButton:on { background: #fbe6ea; font-weight: 600; }
+#TaskBar QToolButton[urgent="true"] { background: #ffe6cf; }
 
 #StatusNotifier QToolButton, #Volume QToolButton { margin: 4px 1px; padding: 0 6px; border: 0; border-radius: 9px; background: transparent; }
-#StatusNotifier QToolButton:hover, #Volume QToolButton:hover { background: #e3eef4; }
-#WorldClock QLabel { margin: 0 14px 0 6px; color: #141c20; }
+#StatusNotifier QToolButton:hover, #Volume QToolButton:hover { background: #eef0f5; }
+#WorldClock QLabel { margin: 0 14px 0 6px; color: #1f2d3d; }
 
-QMenu { padding: 5px; border: 1px solid #c9d7df; background: #ffffff; color: #141c20; }
+QMenu { padding: 5px; border: 1px solid #dbe0e8; background: #ffffff; color: #1f2d3d; }
 QMenu::item { padding: 6px 22px 6px 12px; border-radius: 6px; }
-QMenu::item:selected { background: #d6e8f1; color: #141c20; }
-QMenu::separator { height: 1px; margin: 4px 8px; background: #d9e4ea; }
-QCalendarWidget QWidget { background: #ffffff; color: #141c20; alternate-background-color: #eef5f9; }
-QCalendarWidget QAbstractItemView:enabled { selection-background-color: #046c93; selection-color: #ffffff; }
-VolumePopup { border: 1px solid #c9d7df; background: #ffffff; }
+QMenu::item:selected { background: #fbe6ea; color: #1f2d3d; }
+QMenu::separator { height: 1px; margin: 4px 8px; background: #e3e7ee; }
+QCalendarWidget QWidget { background: #ffffff; color: #1f2d3d; alternate-background-color: #f6f7fa; }
+QCalendarWidget QAbstractItemView:enabled { selection-background-color: #c8213c; selection-color: #ffffff; }
+VolumePopup { border: 1px solid #dbe0e8; background: #ffffff; }

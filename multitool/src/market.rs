@@ -10,6 +10,7 @@ use std::time::Duration;
 const FLATHUB: &str = "/usr/share/multitool-os/flathub";
 /// Package, name, what it is, icon. These need far less space than the same from Flathub.
 const UBUNTU: &[(&str, &str, &str, &str)] = &[
+    ("localsend", "LocalSend", "Sends files to phones and computers nearby. From its makers", "localsend"),
     ("vlc", "VLC", "Plays nearly every video and sound", "vlc"),
     ("mpv", "mpv", "A light video player, good for older computers", "mpv"),
     ("audacity", "Audacity", "Records and edits sound", "audacity"),
