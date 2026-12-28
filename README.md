@@ -10,7 +10,7 @@ Keeps your devices, development projects and remote tools in one place. For Wind
 
 A small agent on the other computer makes the last one possible. You pair it once with a code. Everything is encrypted, stays on your own cable or network, and works without internet. There is no account and no analytics.
 
-**Also in this project:** the [Multitool](docs/MULTITOOL.md), hardware and network diagnostics that run on the Chromebook itself, the [Multitool OS](docs/MULTITOOL-OS.md), which makes it the whole desktop, and first tests with a [Fire TV Stick](docs/FIRETV.md).
+**Also in this project:** the [Multitool](docs/MULTITOOL.md), hardware and network diagnostics that run on the Chromebook itself, [HackOS](docs/MULTITOOL-OS.md), which makes it the whole desktop, and first tests with a [Fire TV Stick](docs/FIRETV.md).
 
 ## Connect a Chromebook with Lubuntu
 

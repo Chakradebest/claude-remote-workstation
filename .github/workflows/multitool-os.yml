@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - name: Lubuntu's own desktop
-        run: sudo apt-get update -q >/dev/null; sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq lubuntu-desktop xvfb xdotool imagemagick desktop-file-utils >/tmp/apt.txt 2>&1 || (tail -20 /tmp/apt.txt; exit 1)
+        run: sudo apt-get update -q >/dev/null; for t in 1 2 3; do sudo DEBIAN_FRONTEND=noninteractive timeout 240 apt-get -o Acquire::http::Timeout=20 -o Acquire::Retries=3 install -yq --download-only lubuntu-desktop xvfb xdotool imagemagick desktop-file-utils >/tmp/get.txt 2>&1 && break; done; sudo DEBIAN_FRONTEND=noninteractive apt-get install -yq lubuntu-desktop xvfb xdotool imagemagick desktop-file-utils >/tmp/apt.txt 2>&1 || (tail -20 /tmp/apt.txt; exit 1)
       - run: npm ci --no-audit --no-fund && npx tsc --noEmit && npm run multitool:ui
       - run: rustup target add x86_64-unknown-linux-musl && cd multitool && cargo test --locked --target x86_64-unknown-linux-musl && cargo build --locked --release --target x86_64-unknown-linux-musl
       - run: bash multitool/desktop/build.sh
