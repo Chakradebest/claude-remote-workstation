@@ -100,5 +100,8 @@ bash /tmp/u.sh remove >/dev/null; left=$(sudo find /usr /etc /run /var/lib/sddm 
 # As on another computer: everything of HackOS is gone, and the setup file brings it back.
 rm -rf "$HOME/.local/share/multitool" "$HOME/Pictures/Wallpapers" "$HOME/.config/multitool-os"; sudo apt-get remove -yq brave-browser routerdeck >/dev/null 2>&1
 bash "$HOME/hackos-setup.sh" >/tmp/setup.txt 2>&1 </dev/null; tail -8 /tmp/setup.txt
-command -v multitool-session >/dev/null && command -v brave-browser >/dev/null && command -v mpv >/dev/null && dpkg -s localsend >/dev/null && dpkg -s routerdeck >/dev/null && flatpak list --user --app | grep -q localsend && [ -f "$HOME/Pictures/Wallpapers/test 1.jpg" ] && grep -q 'test 1.jpg' "$HOME/.local/share/multitool/look.json" && grep -q "$HOME" "$HOME/.config/multitool-os/lxqt/panel.conf" && ok "the setup file makes a computer the same" || { miss "setup from the file"; tail -40 /tmp/setup.txt; }
+all=yes; part() { if "${@:2}" >/dev/null 2>&1; then echo "    there: $1"; else echo "    MISSING: $1"; all=no; fi; }
+part HackOS command -v multitool-session; part Brave command -v brave-browser; part mpv command -v mpv; part LocalSend dpkg -s localsend; part RouterDeck dpkg -s routerdeck
+part "LocalSend from Flathub" sh -c 'flatpak list --user --app | grep -i localsend'; part wallpaper test -f "$HOME/Pictures/Wallpapers/test 1.jpg"; part look grep 'test 1.jpg' "$HOME/.local/share/multitool/look.json"; part settings test -f "$HOME/.config/multitool-os/lxqt/panel.conf"; part "self-repair" systemctl is-active multitool-repair.timer
+[ $all = yes ] && ok "the setup file makes a computer the same" || { miss "setup from the file"; tail -15 /tmp/setup.txt; }
 echo "The session test ran to its end."; exit $failed

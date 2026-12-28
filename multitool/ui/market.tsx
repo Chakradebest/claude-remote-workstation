@@ -91,7 +91,9 @@ export function MarketPage() {
 
   const mine: Chosen[] = [...(state?.flathub ?? []).map((item) => ({ from: "flathub" as const, item: { ...item, about: "From Flathub" } })), ...(state?.ubuntu ?? []).filter((item) => item.installed).map((item) => ({ from: "ubuntu" as const, item }))];
   const words = query.toLowerCase();
-  const shown: Chosen[] = from === "flathub" ? (found?.apps ?? []).map((item) => ({ from, item })) : (from === "mine" ? mine : (state?.ubuntu ?? []).map((item) => ({ from: "ubuntu" as const, item }))).filter(({ item }) => `${item.name} ${item.about}`.toLowerCase().includes(words));
+  // The small version of the same application comes first, and alone.
+  const small: Chosen[] = from === "flathub" && words ? (state?.ubuntu ?? []).filter((item) => item.name.toLowerCase().includes(words)).map((item) => ({ from: "ubuntu" as const, item: { ...item, about: `${item.about}. Needs little space` } })) : [];
+  const shown: Chosen[] = from === "flathub" ? [...small, ...(found?.apps ?? []).filter((item) => !small.some((other) => other.item.name === item.name)).map((item) => ({ from, item }))] : (from === "mine" ? mine : (state?.ubuntu ?? []).map((item) => ({ from: "ubuntu" as const, item }))).filter(({ item }) => `${item.name} ${item.about}`.toLowerCase().includes(words));
 
   return (
     <>
