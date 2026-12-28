@@ -68,7 +68,7 @@ It can't help with a wrong password, a network that blocks the computer, or a ba
 
 ## Own pictures
 
-Wallpapers go in `Pictures/Wallpapers`. Pictures named `start`, `store`, `files`, `terminal`, `settings`, `notes`, `flag`, `help`, `problem` or `splash` in `~/.local/share/multitool/own` replace or add to the built-in ones.
+Wallpapers go in `Pictures/Wallpapers`. Pictures named `start`, `store`, `files`, `terminal`, `settings`, `notes`, `help`, `problem` or `splash` in `~/.local/share/multitool/own` replace or add to the built-in ones.
 
 ## Changes to the system
 

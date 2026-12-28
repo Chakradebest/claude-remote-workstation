@@ -176,12 +176,11 @@ main { scroll-behavior: auto; overscroll-behavior: contain; }
 :root { --font-display: "Phantom Sans 0.7", Inter, "Noto Sans", Ubuntu, system-ui, sans-serif; }
 .brand, .home-time time { font-family: var(--font-display); }
 .home-top { position: relative; }
-.home-flag { position: absolute; top: -20px; right: 64px; width: 15rem; pointer-events: none; }
 .brand { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-weight: 700; }
 .brand img { width: 24px; height: 24px; border-radius: 6px; }
 .sticker { display: block; width: 130px; height: 130px; margin: 12px 0; object-fit: contain; }
 .sticker.corner { float: right; margin: 48px 0 0 20px; }
-@media (max-width: 1000px) { .home-flag, .sticker.corner { display: none; } }
+@media (max-width: 1000px) { .sticker.corner { display: none; } }
 
 /* HackOS: red is the brand, and the other colours of its icons mark the tools. */
 :root[data-look="hackos"] { --hack-1: #c8213c; --hack-2: #ad4a06; --hack-3: #0c7254; --hack-4: #1b68a8; }

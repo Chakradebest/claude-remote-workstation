@@ -1,5 +1,5 @@
 //! The pictures of HackOS, and the user's own that replace them: put for example start.png or
-//! flag.svg in ~/.local/share/multitool/own.
+//! help.png in ~/.local/share/multitool/own.
 
 use std::path::PathBuf;
 

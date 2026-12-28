@@ -67,7 +67,6 @@ export function HomePage({ go }: { go: Go }) {
   return (
     <>
       <section className="home-top">
-      <Own name="flag" className="home-flag" />
       <header className="home-head">
         <div className="home-time">
           <span className="brand"><Own name="start" />HackOS</span>
