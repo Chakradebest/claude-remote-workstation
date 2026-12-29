@@ -2,8 +2,8 @@
 # Installs an application the home screen offers, from its maker's own source:
 #   get-app brave        as brave.com/linux describes; updates with the rest of the system
 #   get-app routerdeck   from its release on GitHub, or from the same file in the home folder
-routerdeck=1.2.0
-sum=0dba15af22fe4ceb77fd2d80b1adca8e6feb969c1397a96354d313fc341a0d78
+routerdeck=1.3.0
+sum=adb06209eab63228d621820a0c24d02a0098d544b5ce84c39baf2dd23dadc113
 finish() { echo; read -r -p "  Press Enter to close. "; exit "$1"; }
 stop() { echo; echo "  $1"; finish 1; }
 fetch() { if command -v curl >/dev/null; then curl -fL $3 --retry 2 -o "$2" "$1"; elif command -v wget >/dev/null; then wget -T 60 -O "$2" "$1"; else python3 -c 'import sys,urllib.request as u; open(sys.argv[2],"wb").write(u.urlopen(sys.argv[1],timeout=60).read())' "$1" "$2"; fi; }
