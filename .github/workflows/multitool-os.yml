@@ -1,7 +1,7 @@
 name: Multitool OS
 on:
   push:
-    branches: [main, multitool-os, join-result]
+    branches: [main, multitool-os, routerdeck-1.4]
     paths: [multitool/**, src/ui/**, src/styles/**, scripts/test-os.sh, .github/workflows/multitool-os.yml]
 permissions:
   contents: read

@@ -51,7 +51,7 @@ for _ in $(seq 120); do state=$(curl -s -b "multitool=$key" $at/api/wifi/join); 
 offers() { curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)["offers"]))'; }
 [ "$(offers)" = "brave routerdeck" ] && ok "offers Brave and RouterDeck" || miss "offers: $(offers)"
 get=/usr/share/multitool-os/get-app
-head -c 100000 /dev/urandom > "$HOME/RouterDeck-1.3.0-linux.deb"; echo | bash $get routerdeck 2>&1 | grep -q "isn't the expected one" && ok "refuses a wrong RouterDeck file" || miss "a wrong file"; rm "$HOME/RouterDeck-1.3.0-linux.deb"
+head -c 100000 /dev/urandom > "$HOME/RouterDeck-1.4.0-linux.deb"; echo | bash $get routerdeck 2>&1 | grep -q "isn't the expected one" && ok "refuses a wrong RouterDeck file" || miss "a wrong file"; rm "$HOME/RouterDeck-1.4.0-linux.deb"
 echo | bash $get brave >/tmp/brave.txt 2>&1; command -v brave-browser >/dev/null && ok "installs Brave" || { miss "Brave"; tail -8 /tmp/brave.txt; }
 echo | bash $get routerdeck >/tmp/routerdeck.txt 2>&1; [ -z "$(offers)" ] && ok "installs RouterDeck" || { miss "RouterDeck"; tail -12 /tmp/routerdeck.txt; ls /usr/share/applications | grep -i router; }
 router=$(curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys; print(next((a["id"] for a in json.load(sys.stdin)["apps"] if "router" in a["id"].lower()), ""))')
