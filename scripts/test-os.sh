@@ -43,6 +43,10 @@ if systemctl is-active --quiet NetworkManager; then
   for band in a bg ''; do sudo nmcli connection modify probe 802-11-wireless.band "$band" || miss "band $band"; [ "$(sudo nmcli -g 802-11-wireless.band connection show probe)" = "$band" ] || miss "band $band wasn't kept"; done; ok "the band can be set to 5 GHz, 2.4 GHz and automatic"
   sudo nmcli connection delete probe >/dev/null
 fi
+# Joining answers at once and reports afterwards, because the browser drops requests while the network changes.
+began=$(date +%s%N); post wifi/join '{"name":"no such network","security":"WPA2","password":"not a real one"}' >/tmp/j.txt; took=$((($(date +%s%N)-began)/1000000)); second=$(post wifi/join '{"name":"another","security":"","password":""}')
+for _ in $(seq 120); do state=$(curl -s -b "multitool=$key" $at/api/wifi/join); [[ $state == *busy* ]] || break; sleep 0.5; done
+[ $took -lt 1500 ] && [[ $state == *'"bad"'* ]] && [[ $state != *"not a real one"* ]] && ok "joining a network reports how it went ($took ms, then: $state)" || miss "joining: $took ms, $(cat /tmp/j.txt), $state, $second"
 # Brave and RouterDeck, each from its maker's own source.
 offers() { curl -s -b "multitool=$key" $at/api/apps | python3 -c 'import json,sys; print(" ".join(json.load(sys.stdin)["offers"]))'; }
 [ "$(offers)" = "brave routerdeck" ] && ok "offers Brave and RouterDeck" || miss "offers: $(offers)"

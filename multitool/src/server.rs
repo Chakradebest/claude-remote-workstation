@@ -274,7 +274,8 @@ impl Tool {
                 self.store.log("deleted a saved Wi-Fi network");
                 Ok(Value::Null)
             }
-            ("POST", ["wifi", "join"]) => control::join(&body(request)?).map(|()| Value::Null).map_err(wrong),
+            ("GET", ["wifi", "join"]) => Ok(control::join_state()),
+            ("POST", ["wifi", "join"]) => control::start_join(body(request)?).map(|()| Value::Null).map_err(wrong),
             ("GET", ["job"]) => Ok(json!(self.jobs.current().map(|job| job.view()))),
             ("POST", ["job"]) => self.jobs.start(&self.store, body::<Order>(request)?).map(|view| json!(view)).map_err(wrong),
             ("POST", ["job", "stop"]) => {

@@ -1,7 +1,7 @@
 name: Multitool OS
 on:
   push:
-    branches: [main, multitool-os, app-store]
+    branches: [main, multitool-os, join-result]
     paths: [multitool/**, src/ui/**, src/styles/**, scripts/test-os.sh, .github/workflows/multitool-os.yml]
 permissions:
   contents: read

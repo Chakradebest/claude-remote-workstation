@@ -150,7 +150,35 @@ fn protection(security: &str) -> Result<Option<&'static str>, String> {
 
 /// The password goes in through a pipe, so it never shows up in the list of programs, and
 /// isn't logged. NetworkManager keeps it where only the system can read it.
-pub fn join(join: &Join) -> Result<(), String> {
+/// How the last attempt to join a network went. The browser drops its requests when the network
+/// changes, so joining runs by itself, and the interface asks for the result afterwards.
+static JOINING: std::sync::Mutex<Option<(bool, Result<(), String>)>> = std::sync::Mutex::new(None);
+fn joining() -> std::sync::MutexGuard<'static, Option<(bool, Result<(), String>)>> {
+    JOINING.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+pub fn start_join(wanted: Join) -> Result<(), String> {
+    let mut state = joining();
+    if matches!(*state, Some((true, _))) {
+        return Err("Another network is being joined. Wait a moment.".into());
+    }
+    *state = Some((true, Ok(())));
+    drop(state);
+    std::thread::spawn(move || {
+        let result = std::panic::catch_unwind(|| join(&wanted)).unwrap_or_else(|_| Err("Something went wrong while joining.".into()));
+        *joining() = Some((false, result));
+    });
+    Ok(())
+}
+pub fn join_state() -> Value {
+    match &*joining() {
+        None => json!({ "state": "idle" }),
+        Some((true, _)) => json!({ "state": "busy" }),
+        Some((false, Ok(()))) => json!({ "state": "good" }),
+        Some((false, Err(text))) => json!({ "state": "bad", "text": text }),
+    }
+}
+
+fn join(join: &Join) -> Result<(), String> {
     if join.name.is_empty() || join.name.len() > 32 {
         return Err("This network's name can't be used.".into());
     }
@@ -193,7 +221,7 @@ pub fn join(join: &Join) -> Result<(), String> {
         let _ = run("nmcli", &["--wait", "35", "connection", "up", "id", &join.name], b"", LIMIT, None);
         return Err(format!("It didn't connect at {} GHz, so it is back to automatic.", join.band));
     }
-    Err(if up.errors.contains("Secrets were required") || up.errors.contains("secrets") { "The password isn't right.".into() } else { format!("It didn't connect. {}", up.errors.trim().lines().last().unwrap_or_default()) })
+    Err(if up.errors.contains("Secrets were required") || up.errors.contains("secrets") { "The network refused the connection. Usually the password isn't right. Check capital letters and which network it belongs to.".into() } else { format!("It didn't connect. {}", up.errors.trim().lines().last().unwrap_or_default()) })
 }
 
 #[cfg(test)]

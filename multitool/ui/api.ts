@@ -24,11 +24,16 @@ export class Problem extends Error {
 }
 
 async function ask<T>(path: string, options?: RequestInit): Promise<T> {
-  let answer: Response;
-  try {
-    answer = await fetch(`/api/${path}`, options);
-  } catch {
-    throw new Problem("HackOS was closed. Open it again from the menu.");
+  let answer: Response | undefined;
+  // The browser drops requests while the network changes. Reading again is harmless, so only
+  // several failures in a row mean that nothing is there.
+  for (let tries = options ? 1 : 8; !answer; tries--) {
+    try {
+      answer = await fetch(`/api/${path}`, options);
+    } catch {
+      if (tries <= 1) throw new Problem("HackOS doesn't answer. Wait a few seconds and try again.");
+      await new Promise((done) => setTimeout(done, 500));
+    }
   }
   if (answer.status === 403) throw new Problem("This window is out of date. Open HackOS again from the menu.");
   const data = await answer.json();
@@ -36,4 +41,14 @@ async function ask<T>(path: string, options?: RequestInit): Promise<T> {
   return data as T;
 }
 export const get = <T,>(path: string) => ask<T>(path);
+/** Joins a network, and waits for how it went. */
+export async function join(network: { name: string; security: string; password: string; band: string }) {
+  await post("wifi/join", network);
+  for (;;) {
+    await new Promise((done) => setTimeout(done, 700));
+    const now = await get<{ state: "idle" | "busy" | "good" | "bad"; text?: string }>("wifi/join");
+    if (now.state === "bad") throw new Problem(now.text ?? "It didn't connect.");
+    if (now.state !== "busy") return;
+  }
+}
 export const post = <T,>(path: string, body: unknown = {}) => ask<T>(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

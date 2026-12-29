@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, Dialog, Field, Segmented } from "../../src/ui";
-import { post, type WifiNetwork } from "./api";
+import { join, post, type WifiNetwork } from "./api";
 import { useAnswer } from "./parts";
 
 interface Control { sound: { volume: number; muted: boolean } | null; brightness: number | null; synchronized: boolean; zone: string }
@@ -61,7 +61,7 @@ export function JoinDialog({ network, bands, onClose, onDone }: { network: WifiN
     setBusy(true);
     setError("");
     try {
-      await post("wifi/join", { name: network.name, security: network.security, password, band });
+      await join({ name: network.name, security: network.security, password, band });
       onDone();
       onClose();
     } catch (problem) {
