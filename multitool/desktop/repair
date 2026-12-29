@@ -80,10 +80,22 @@ def describe(seconds):
     return f"{round(seconds)} seconds"
 
 
-def port():
+def ports():
+    """Network ports with a way out, the one in use first."""
     ok, text = run("ip", "-j", "-4", "route", "show", "default")
     routes = sorted(json.loads(text or "[]") if ok else [], key=lambda route: route.get("metric", 0))
-    return routes[0]["dev"] if routes and re.fullmatch(r"[A-Za-z0-9._-]+", routes[0].get("dev", "")) else ""
+    return list(dict.fromkeys(route["dev"] for route in routes if re.fullmatch(r"[A-Za-z0-9._-]+", route.get("dev", ""))))
+
+
+def port():
+    return (ports() or [""])[0]
+
+
+def quiet(others):
+    """A router on the cable that has no internet itself still answers, and says that a name doesn't
+    exist. Only the port that is used for the internet is asked for names."""
+    for other in others:
+        run("resolvectl", "default-route", other, "no")
 
 
 def portal():
@@ -116,6 +128,7 @@ def repair():
     device = port()
     if not device:
         return "none", []
+    quiet(ports()[1:])
     did = []
     for attempt in (1, 2):
         if names():

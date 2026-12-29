@@ -82,6 +82,15 @@ systemctl is-active -q multitool-repair.timer && r=$(sudo $fix) && [[ $r == good
 sudo resolvectl dns "$device" 192.0.2.1; sudo resolvectl domain "$device" '~.'; sudo resolvectl flush-caches; timeout 8 getent ahostsv4 ubuntu.com >/dev/null && echo "    (names still work with a dead name server)"
 r=$(sudo $fix); getent ahostsv4 debian.org >/dev/null && [[ $r == good*"public name servers"* ]] && ok "a dead name server is replaced: $r" || miss "name servers: $r"; sudo resolvectl revert "$device"; sudo systemctl restart systemd-resolved; sleep 1
 sudo systemctl stop chrony chronyd systemd-timesyncd 2>/dev/null; now=$(date +%s); sudo date -s '2026-04-20 10:00' >/dev/null; r=$(sudo $fix); late=$(( $(date +%s) - now )); [ $late -ge 0 ] && [ $late -lt 200 ] && ok "a clock that is months behind is corrected: $r" || { miss "clock: $r, off by $late"; sudo date -s "@$((now+30))" >/dev/null; }
+# A spare router on the cable, without internet: it answers every name with "no address".
+sudo ip link add spare0 type dummy; sudo ip addr add 192.0.2.10/24 dev spare0; sudo ip link set spare0 up; sudo ip route add default via 192.0.2.1 dev spare0 metric 9000
+python3 -c 'import socket
+s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM); s.bind(("192.0.2.10",5354))
+while True:
+    q,a=s.recvfrom(1500); s.sendto(q[:2]+b"\x81\x80"+q[4:6]+bytes(6)+q[12:],a)' & spare=$!
+sudo resolvectl dns spare0 192.0.2.10:5354; sudo resolvectl default-route spare0 yes; sleep 1; wrong=$(resolvectl query --cache=no -4 -i spare0 debian.org 2>&1 | head -1); r=$(sudo $fix)
+[[ $(resolvectl default-route spare0) == *no ]] && [[ $(resolvectl default-route "$device") != *no ]] && resolvectl query --cache=no -4 debian.org >/dev/null && [[ $r == good* ]] && ok "a spare router without internet isn't asked for names (it said: $wrong)" || miss "spare router: $r, $(resolvectl default-route spare0), $(resolvectl query --cache=no -4 debian.org 2>&1 | head -1)"
+kill $spare; sudo ip link del spare0
 python3 -c 'import http.server as h
 class S(h.BaseHTTPRequestHandler):
     def do_GET(s): s.send_response(302); s.send_header("Location","http://login.invalid/"); s.end_headers()
